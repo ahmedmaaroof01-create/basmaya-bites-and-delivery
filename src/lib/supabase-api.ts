@@ -56,13 +56,14 @@ type ProductRow = {
 };
 type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string };
 
-export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number };
+export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number; trialMode: boolean; syntheticDataOnly: boolean };
 
 export async function loadStorefront(): Promise<StorefrontData> {
-  const [cats, products, areas] = await Promise.all([
+  const [cats, products, areas, configData] = await Promise.all([
     request<CategoryRow[]>("/rest/v1/categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
     request<ProductRow[]>("/rest/v1/products?select=id,name_ar,description_ar,price_iqd,large_price_iqd,is_available,image_path,category_slug,sort_order&is_available=eq.true&order=sort_order.asc"),
     request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
+    functionRequest<{ trialMode: boolean; syntheticDataOnly: boolean; deliveryFee: number; freeDeliveryThreshold: number }>("storefront-config"),
   ]);
   const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: categoryEmoji[c.slug] || "🍽️" }));
   const menu: MenuItem[] = products.map((p) => {
@@ -84,7 +85,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
     };
   });
   const area = areas[0];
-  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee || 0) };
+  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee ?? configData.deliveryFee ?? 0), trialMode: configData.trialMode, syntheticDataOnly: configData.syntheticDataOnly };
 }
 
 export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: string; total: number };
