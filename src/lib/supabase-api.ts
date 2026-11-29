@@ -1,0 +1,134 @@
+import type { Category, MenuItem } from "./menu-data";
+import type { CartLine } from "./pricing";
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/city-food-api` : "";
+
+function config() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    throw new Error("إعدادات اتصال قاعدة البيانات غير مكتملة. تحقق من VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY.");
+  }
+  return { url: SUPABASE_URL, key: SUPABASE_KEY };
+}
+
+async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const { url, key } = config();
+  const response = await fetch(`${url}${path}`, {
+    ...init,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${token || key}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.error || payload?.message || "تعذر الاتصال بالخادم");
+  return payload as T;
+}
+
+async function functionRequest<T>(route: string, method = "GET", body?: unknown, token?: string): Promise<T> {
+  config();
+  const response = await fetch(`${FUNCTION_URL}/${route}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_KEY!,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload?.error || "تعذر تنفيذ العملية");
+  return payload as T;
+}
+
+const categoryEmoji: Record<string, string> = {
+  sandwiches: "🥪", crispy: "🍗", appetizers: "🍟", pizza: "🍕", drinks: "🥤",
+};
+
+export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number };
+
+export async function loadStorefront(): Promise<StorefrontData> {
+  const [cats, products, areas] = await Promise.all([
+    request<any[]>("/rest/v1/categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
+    request<any[]>("/rest/v1/products?select=id,name_ar,description_ar,price_iqd,large_price_iqd,is_available,image_path,category_slug,sort_order&is_available=eq.true&order=sort_order.asc"),
+    request<any[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
+  ]);
+  const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: categoryEmoji[c.slug] || "🍽️" }));
+  const menu: MenuItem[] = products.map((p) => {
+    const price = Number(p.price_iqd || 0);
+    const large = p.large_price_iqd == null ? null : Number(p.large_price_iqd);
+    return {
+      id: p.id,
+      categoryId: p.category_slug || "other",
+      name: p.name_ar,
+      description: p.description_ar || "",
+      price,
+      emoji: categoryEmoji[p.category_slug] || "🍽️",
+      available: p.is_available === true,
+      sizes: large !== null && large > price
+        ? [{ id: "regular", label: "عادي", priceDelta: 0 }, { id: "large", label: "كبير", priceDelta: large - price }]
+        : [],
+      addons: [],
+    };
+  });
+  const area = areas[0];
+  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee || 0) };
+}
+
+export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: string; total: number };
+export async function createOrder(input: {
+  customerName: string; customerPhone: string; complex: string; block: string;
+  building: string; apartment: string; notes: string; lines: CartLine[]; deliveryAreaId: string;
+}): Promise<CreatedOrder> {
+  return functionRequest("orders", "POST", {
+    customerName: input.customerName,
+    customerPhone: input.customerPhone,
+    address: {
+      deliveryAreaId: input.deliveryAreaId,
+      addressText: [input.complex, `بلوك ${input.block}`].filter(Boolean).join(" / "),
+      buildingLetter: "",
+      buildingNumber: input.building,
+      apartmentNumber: input.apartment,
+    },
+    note: input.notes,
+    items: input.lines.map((line) => ({
+      productId: line.itemId,
+      quantity: line.quantity,
+      size: /كبير|دبل|large/i.test(line.sizeLabel || "") ? "large" : "regular",
+    })),
+  });
+}
+
+export type TrackingResult = {
+  order: { order_number: number; status: string; total_iqd: number; admin_note?: string };
+  items: { product_name_ar: string; quantity: number; line_total_iqd: number }[];
+  events: { previous_status: string | null; new_status: string; reason: string; created_at: string }[];
+};
+export async function trackOrder(orderNumber: string | number, trackingToken: string) {
+  return functionRequest<TrackingResult>("track", "POST", { orderNumber: Number(orderNumber), trackingToken });
+}
+
+export async function requestAdminCode(email: string) {
+  return request<{ message?: string }>("/auth/v1/otp", {
+    method: "POST",
+    body: JSON.stringify({ email, create_user: true }),
+  });
+}
+
+export async function verifyAdminCode(email: string, token: string) {
+  return request<{ access_token: string; refresh_token: string; user: { id: string; email: string } }>("/auth/v1/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, token, type: "email" }),
+  });
+}
+
+export async function bootstrapAdmin(accessToken: string) {
+  return functionRequest<{ ok: boolean; permissions: string }>("admin/bootstrap", "POST", {}, accessToken);
+}
+
+export async function adminRequest<T>(route: string, method: string, body: unknown, accessToken: string) {
+  return functionRequest<T>(route, method, body, accessToken);
+}
