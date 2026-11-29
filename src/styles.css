@@ -223,3 +223,56 @@
   .storefront-product p { font-size: 9px; }
   .storefront-product > div:last-child > div:last-child span { font-size: 9px; }
 }
+
+
+/* React Bits-inspired blur/stagger reveal and restrained Liner motion.
+   Respects reduced-motion and avoids pointer effects on touch devices. */
+@keyframes mat3amkom-blur-in {
+  from { opacity: 0; filter: blur(12px); transform: translateY(12px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@keyframes mat3amkom-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.storefront-title {
+  animation: mat3amkom-blur-in .75s cubic-bezier(.2,.7,.2,1) both;
+}
+.storefront-hero__content > p {
+  animation: mat3amkom-blur-in .8s .12s cubic-bezier(.2,.7,.2,1) both;
+}
+.storefront-hero__content > div {
+  animation: mat3amkom-blur-in .8s .2s cubic-bezier(.2,.7,.2,1) both;
+}
+.rb-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  animation: mat3amkom-card-in .55s cubic-bezier(.2,.7,.2,1) both;
+}
+.rb-card:nth-child(2) { animation-delay: 45ms; }
+.rb-card:nth-child(3) { animation-delay: 90ms; }
+.rb-card:nth-child(4) { animation-delay: 135ms; }
+.rb-card:nth-child(5) { animation-delay: 180ms; }
+.rb-card:nth-child(6) { animation-delay: 225ms; }
+.rb-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 20%, color-mix(in oklch, var(--color-accent) 14%, transparent) 48%, transparent 72%);
+  transform: translateX(-110%);
+  transition: transform .65s ease, opacity .25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rb-card:hover::after { opacity: 1; transform: translateX(110%); }
+  .rb-card:hover { border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-border)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-title, .storefront-hero__content > p, .storefront-hero__content > div, .rb-card {
+    animation: none !important;
+  }
+  .rb-card::after { transition: none; }
+}
