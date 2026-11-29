@@ -27,7 +27,7 @@ function ItemForm({ item, onDone }: { item: MenuItem; onDone: () => void }) {
   return (
     <>
       <DialogHeader className="text-right">
-        <div className="mb-2 grid h-32 place-items-center rounded-xl bg-secondary text-7xl">{item.emoji}</div>
+        <div className="mb-2 h-40 overflow-hidden rounded-xl bg-secondary">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-sm text-muted-foreground">لا توجد صورة متاحة</div>}</div>
         <DialogTitle className="text-xl">{item.name}</DialogTitle>
         <DialogDescription>{item.description}</DialogDescription>
       </DialogHeader>
