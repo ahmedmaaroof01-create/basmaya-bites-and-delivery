@@ -145,7 +145,9 @@ Deno.serve(async (req: Request) => {
       const areaRows = await db("city_food_delivery_areas?select=id,name_ar,city_section,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc,id.asc");
       const area = areaRows.find((x: any) => x.id === areaId) || (!areaId ? areaRows[0] : null);
       if (!area) return fail("منطقة التوصيل غير متاحة", 422);
-      const deliveryFee = Number(area.delivery_fee);
+      const appSettings = await settings();
+      const freeDeliveryThreshold = Number(appSettings.free_delivery_threshold_iqd || 0);
+      const deliveryFee = freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : Number(area.delivery_fee);
       const minimumOrder = Number(area.minimum_order || 0);
       if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || !Number.isSafeInteger(minimumOrder) || minimumOrder < 0) return fail("إعدادات المنطقة غير صالحة", 503);
       if (subtotal < minimumOrder) return fail(`الحد الأدنى للطلب في ${area.name_ar} هو ${minimumOrder.toLocaleString("en-US")} د.ع`, 422);
