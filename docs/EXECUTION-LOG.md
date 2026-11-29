@@ -73,3 +73,14 @@
 - لم يتم النشر إلى Vercel ولم يتم تغيير `trial_mode`.
 - لا تعتبر هذه الوثيقة إعلان إطلاق؛ إنها سجل التنفيذ والبوابات المتبقية.
 
+
+## إغلاق مرحلة التنظيف — 2026-11-29
+
+- PR #6 مدمج في `main`: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/6
+- Merge commit: `d3b1771fffbc3201f423d48d471830ddf4b67865`.
+- CI بعد الدمج: [run #120](https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/actions/runs/46307173926) — **success** (lint, unit tests, production build, Supabase health check).
+- Edge Function `city-food-api` على ATHAR: **v16 ACTIVE**.
+- فحص ما بعد الدمج أكد بقاء 5 تصنيفات، 14 منتجاً، منطقة توصيل واحدة، طلب واحد، و0 مديرين. لم تتغير سجلات قاعدة البيانات في مرحلة التنظيف.
+- تكامل Vercel ما زال متصلاً فقط بمساحة GitHub `ahmedfouaadqi-glitch`؛ الحساب الثاني `ahmedmaaroof01-create` غير مثبت كتطبيق GitHub داخل Vercel. لذلك لم يتم إنشاء deployment أو تغيير بيئة الإنتاج.
+- PRs السابقة (#1 إلى #5) مغلقة؛ الفروع القديمة بقيت محفوظة كمرجع، ولم يُعاد كتابة تاريخ Git أو حذف سجلات.
+- المرحلة التالية تعتمد على OTP المالك وربط Vercel بالحساب الثاني، ثم اختبار دورة الطلب الحقيقية قبل تعطيل وضع التجربة.
