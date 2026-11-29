@@ -10,9 +10,9 @@ import { ItemDialog } from "@/components/ItemDialog";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ستي فود بسماية | قائمة الطعام" },
+      { title: "مطعمكم بسماية | قائمة الطعام" },
       { name: "description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
-      { property: "og:title", content: "ستي فود بسماية | قائمة الطعام" },
+      { property: "og:title", content: "مطعمكم بسماية | قائمة الطعام" },
       { property: "og:description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,11 +30,11 @@ function Index() {
   return (
     <div>
       <section className="relative isolate overflow-hidden">
-        <img src={heroImg} alt="أطباق ستي فود" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={heroImg} alt="أطباق مطعمكم" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
         <div className="mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
           <h1 className="text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
-          <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من ستي فود ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
+          <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من مطعمكم ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
