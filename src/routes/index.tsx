@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Clock, MapPin, Truck } from "lucide-react";
 import heroImg from "@/assets/hero-food.jpg";
-import { categories, type MenuItem } from "@/lib/menu-data";
-import { formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import type { MenuItem } from "@/lib/menu-data";
+import { formatIQD } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { ItemDialog } from "@/components/ItemDialog";
 
@@ -23,6 +23,10 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const menu = useStore((s) => s.menu);
+  const categories = useStore((s) => s.categories);
+  const catalogStatus = useStore((s) => s.catalogStatus);
+  const catalogError = useStore((s) => s.catalogError);
+  const deliveryFee = useStore((s) => s.deliveryFee);
   const [cat, setCat] = useState<string>("all");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
@@ -38,7 +42,7 @@ function Index() {
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
-            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> توصيل مجاني فوق {formatIQD(FREE_DELIVERY_THRESHOLD)}</span>
+            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> التوصيل {formatIQD(deliveryFee)}</span>
           </div>
         </div>
       </section>
@@ -54,11 +58,13 @@ function Index() {
         </div>
       </div>
 
+      {catalogStatus === "loading" && <p className="mx-auto max-w-6xl px-4 py-10 text-center text-muted-foreground">جارٍ تحميل قائمة مطعمكم…</p>}
+      {catalogStatus === "error" && <p role="alert" className="mx-auto max-w-6xl px-4 py-10 text-center text-destructive">{catalogError}</p>}
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item) => (
           <button key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
             className="group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
-            <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-secondary text-5xl transition group-hover:scale-105">{item.emoji}</div>
+            <div className="size-24 shrink-0 overflow-hidden rounded-xl bg-secondary transition group-hover:scale-[1.02]">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">لا توجد صورة</div>}</div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2">
                 <h3 className="truncate font-bold">{item.name}</h3>
