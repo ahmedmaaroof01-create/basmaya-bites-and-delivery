@@ -48,13 +48,21 @@ const categoryEmoji: Record<string, string> = {
   sandwiches: "🥪", crispy: "🍗", appetizers: "🍟", pizza: "🍕", drinks: "🥤",
 };
 
+type CategoryRow = { id: string; slug: string; name_ar: string; sort_order: number };
+type ProductRow = {
+  id: string; name_ar: string; description_ar: string | null; price_iqd: number | string;
+  large_price_iqd: number | string | null; is_available: boolean; image_path: string | null;
+  category_slug: string | null; sort_order: number;
+};
+type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string };
+
 export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number };
 
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas] = await Promise.all([
-    request<any[]>("/rest/v1/categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
-    request<any[]>("/rest/v1/products?select=id,name_ar,description_ar,price_iqd,large_price_iqd,is_available,image_path,category_slug,sort_order&is_available=eq.true&order=sort_order.asc"),
-    request<any[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
+    request<CategoryRow[]>("/rest/v1/categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
+    request<ProductRow[]>("/rest/v1/products?select=id,name_ar,description_ar,price_iqd,large_price_iqd,is_available,image_path,category_slug,sort_order&is_available=eq.true&order=sort_order.asc"),
+    request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
   ]);
   const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: categoryEmoji[c.slug] || "🍽️" }));
   const menu: MenuItem[] = products.map((p) => {
