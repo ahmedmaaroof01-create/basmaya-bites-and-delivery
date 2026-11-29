@@ -1,33 +1,33 @@
-# Basmaya Bites And Delivery
+# مطعمكم — Mat3amkom
 
-تطبيق ويب تفاعلي متكامل لمطعم «ستي فود» لخدمة مدينة بسماية (City Food Basmaya) بناءً على مواصفات مستودع city-food-basmaya:
+تطبيق طلب وتوصيل الطعام لمدينة بسماية، بواجهة عربية RTL وتجربة متجاوبة قابلة للتثبيت.
 
-1. واجهة مستخدم عربية كاملة (RTL) وهوية مطعم ستي فود، متجاوبة ومناسبة للهواتف (PWA).
-2. قائمة طعام (Storefront Catalog): عرض الوجبات والتصنيفات، تفاصيل الوجبة، خيارات الحجم والإضافات.
-3. سلة تسوق وإتمام الطلب (Cart & Checkout): حساب التكلفة ورسوم التوصيل، ونموذج إدخال عنوان مخصص لمدينة بسماية (المجمع، رقم البلوك، رقم العمارة، رقم الشقة، رقم الهاتف).
-4. تتبع الطلب (Order Tracking): شاشة تتبع مسار وتطور حالة الطلب (تم الاستلام، قيد التحضير، في الطريق، تم التوصيل).
-5. لوحة الإدارة والطلبات (/admin و /admin/orders): عرض الطلبات الواردة وتحديث حالاتها وإدارة عناصر القائمة.
-6. مهيأ كـ React + TypeScript + Tailwind مع بيانات أولية جاهزة للتجربة وقابلية الربط المباشر مع Supabase.
+## المكونات
+- React 19 + TanStack Start + TypeScript + Tailwind CSS.
+- Supabase project: `ATHAR` (project ref: `lckumqvlxnvbatigoxww`) — يستخدم مساحة الجداول ذات البادئة `city_food_`.
+- Edge Function: `city-food-api` لإنشاء الطلبات والتتبع وإدارة بيانات المطعم.
+- تخزين السلة محلياً فقط؛ الطلبات والقائمة والإعدادات مصدرها قاعدة البيانات.
 
-This project was built with [Lovable](https://lovable.dev).
+## إعداد التطوير
+أنشئ ملف `.env.local` اعتماداً على `.env.example`:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
 
-**Live app**: https://basmaya-bites-and-delivery.lovable.app
+لا تضع Service Role Key أو أي مفتاح إداري في المتصفح أو المستودع.
 
-## Build with Lovable
+التشغيل: `bun install --frozen-lockfile` ثم `bun run dev`.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/8284bcbd-9bc2-4490-af95-82763eb2c9e8).
+## اختبارات الجودة
+- `bun run lint`
+- `bun run test`
+- `bun run build`
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## أمان الإدارة
+- جميع مسارات `admin/*` محمية في Edge Function بالتحقق من Supabase Auth وعضوية `city_food_admins`.
+- Bootstrap المدير الأول محصور بالبريد الموثق `ahmed.maaroof01@gmail.com`، ويُسمح به مرة واحدة فقط إذا لم يوجد مدير.
+- صلاحية الخادم هي المرجع؛ إخفاء رابط الإدارة ليس حماية.
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+## ملاحظات تشغيل
+- قاعدة البيانات الحالية تحتوي 5 تصنيفات و14 منتجاً ومنطقة توصيل واحدة وسجلاً واحداً لطلب مغلق. لم تُحذف هذه البيانات.
+- إعداد `trial_mode` الحالي محفوظ كما هو، ولم يتم تحويل النظام إلى استقبال إنتاجي قبل تهيئة المدير ومراجعة إعدادات المطعم.
+- رقم الدعم المسجل حالياً يبدو قيمة تجريبية؛ يجب تغييره قبل الإطلاق.
