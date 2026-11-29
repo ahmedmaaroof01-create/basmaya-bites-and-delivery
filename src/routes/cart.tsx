@@ -13,9 +13,9 @@ import { actions, useStore, type Address } from "@/lib/store";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { title: "السلة وإتمام الطلب | مطعمكم بسماية" },
       { name: "description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
-      { property: "og:title", content: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { property: "og:title", content: "السلة وإتمام الطلب | مطعمكم بسماية" },
       { property: "og:description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
