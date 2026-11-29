@@ -130,3 +130,10 @@
 
 - PR المتابعة بعد الدمج: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/4
 - تم فصل PR المتابعة عن تاريخ PR #2 المدمج لتجنب إعادة عرض التغييرات القديمة في المقارنة مع main.
+
+## دمج المتابعة
+- PR #4 دُمج في `main` عبر squash merge.
+- Merge commit: `2091c99b56412ee381d71f15c35dddebbb8b7f1b`.
+- CI على فرع المتابعة: lint + Vitest + production build + Supabase health check كلها ناجحة.
+- أُغلق PR #1 لأنه أصبح مكرراً بعد نقل التصميم ودمجه.
+- أُغلق PR #3 لأنه كان يعيد عرض تغييرات PR #2 المدمج؛ PR #4 كان الـ follow-up النظيف.
