@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { COMPLEXES } from "@/lib/menu-data";
-import { cartTotals, formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import { cartTotals, formatIQD } from "@/lib/pricing";
 import { actions, useStore, type Address } from "@/lib/store";
+import { createOrder, saveTrackingCredentials } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -30,7 +31,9 @@ function CartPage() {
   const cart = useStore((s) => s.cart);
   const navigate = useNavigate();
   const [addr, setAddr] = useState<Address>(empty);
-  const { subtotal, delivery, total } = cartTotals(cart);
+  const deliveryFee = useStore((s) => s.deliveryFee);
+  const deliveryAreaId = useStore((s) => s.deliveryAreaId);
+  const { subtotal, delivery, total } = cartTotals(cart, deliveryFee);
   const up = (k: keyof Address) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setAddr({ ...addr, [k]: e.target.value });
 
   if (cart.length === 0)
@@ -43,7 +46,7 @@ function CartPage() {
       </div>
     );
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^07\d{9}$/.test(addr.phone.replace(/\s/g, ""))) {
       toast.error("رقم الهاتف يجب أن يبدأ بـ 07 ويتكون من 11 رقماً");
@@ -105,7 +108,7 @@ function CartPage() {
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{formatIQD(subtotal)}</dd></div>
           <div className="flex justify-between"><dt>رسوم التوصيل</dt><dd>{delivery === 0 ? "مجاني" : formatIQD(delivery)}</dd></div>
-          {delivery > 0 && <p className="text-xs text-muted-foreground">أضف {formatIQD(FREE_DELIVERY_THRESHOLD - subtotal)} للحصول على توصيل مجاني</p>}
+          
           <div className="flex justify-between border-t pt-3 text-lg font-extrabold"><dt>الإجمالي</dt><dd className="text-primary">{formatIQD(total)}</dd></div>
         </dl>
         <p className="mt-3 text-xs text-muted-foreground">الدفع نقداً عند الاستلام</p>
