@@ -1,12 +1,18 @@
 # Supabase Edge Function
 
-The deployed `city-food-api` function is version 12.
-
-- Project ref: `lckumqvlxnvbatigoxww`
-- Public routes: `health`, `delivery-areas`, `orders`, `track`, `respond-modification`.
+- Function slug: `city-food-api` (kept stable for existing frontend routing).
+- Project ref: `lckumqvlxnvbatigoxww` (Supabase project ATHAR; app tables are isolated with the `city_food_` prefix).
+- Deployed version: **15**.
+- Public routes: health, delivery areas, guest order creation, public tracking and modification responses.
 - Admin routes require a valid Supabase Auth access token and a row in `public.city_food_admins`.
-- The first owner bootstrap is restricted to the verified owner email and only while the admin table is empty.
+- First owner bootstrap is restricted to the verified owner email and only while the admin table is empty.
 - `verify_jwt=false` is intentional because guest checkout and tracking are public; the function performs explicit user authentication on every admin route.
-- Service role credentials remain server-side in Supabase Function Secrets and are never included in this repository.
+- Bearer token parsing uses the standard whitespace separator; response caching is disabled with `Cache-Control: no-store`.
+- Service-role credentials remain server-side in Supabase Function Secrets and are never included in this repository.
 
-Do not remove the route-level authorization guard.
+## Security and deployment notes
+
+- Do not remove the route-level authorization guard.
+- Do not add the service-role key to `.env.local`, Vercel client variables, or source control.
+- The current database has no admin row yet. The owner must complete the email OTP bootstrap before protected admin routes can be used.
+- Public menu views `categories` and `products` now use `security_invoker = true` so the underlying RLS policies remain effective.
