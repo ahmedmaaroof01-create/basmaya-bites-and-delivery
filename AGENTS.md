@@ -30,6 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Demo data lives in a browser-storage store (src/lib/store.ts) so the app works without a backend; swap its actions for Lovable Cloud tables when going live.
-- Price math (sizes, add-ons, delivery fee, free-delivery threshold) lives only in src/lib/pricing.ts, covered by src/test/pricing.test.ts.
-- Home-screen support is manifest-only (public/manifest.webmanifest); no service worker unless offline is requested.
+- Production catalog, categories, delivery configuration, orders, order items, tracking, notifications and admin operations use the existing Supabase ATHAR project in the `city_food_*` namespace.
+- Browser storage is reserved for the cart and the customer's private tracking token; never store orders or catalog as the source of truth in localStorage.
+- Supabase Service Role credentials must remain in Edge Function secrets. Browser code may use only the public publishable/anon key.
+- All privileged operations must pass the server-side Supabase Auth check and `city_food_admins` membership check in `city-food-api`.
+- Do not modify or delete ATHAR tables outside the `city_food_*` namespace.
+- Preserve existing restaurant orders and catalog records. Any destructive database migration requires explicit review and a backup plan.
+- Price validation and order totals are calculated again on the server from the current catalog; never trust client-submitted prices.
+- Keep `trial_mode` enabled until the owner completes OTP bootstrap, confirms the support phone and passes end-to-end order/admin/tracking checks.
+- Keep Lovable project metadata and its Vite integration until the hosting/editor workflow is intentionally replaced.
+- PWA metadata and icons live in `public/manifest.webmanifest` and `public/*icon*.png`; validate all referenced files when changing them.
