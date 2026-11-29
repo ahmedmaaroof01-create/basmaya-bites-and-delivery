@@ -118,3 +118,17 @@
 - لم يتم تغيير نافذة فتح الإدارة المؤقتة؛ ما زالت فعالة حتى الموعد المحدد مسبقاً في الخادم.
 - الفرع الحالي: `design/brand-storefront-and-pwa-polish-2026-11-30`. لم يتم دمجه بعد، ونتائج CI لهذه المرحلة بانتظار تشغيل PR.
 - مصدر الإلهام للحركة: https://reactbits.dev/text-animations/blur-text و https://reactbits.dev/animations/animated-content
+
+## إكمال مرحلة الخرائط وPWA — 2026-11-30
+
+- PR #9 مدمج في `main`: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/9
+- Merge commit: `81b56889629de42fbd7fcd6ff65b0d2ea5a2696c`.
+- CI بعد الدمج: [run #127](https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/actions/runs/46313248683) — **success** (lint, Vitest, production build, Supabase health check).
+- Checkout يدعم اختيار موقع العميل اختيارياً عبر Geolocation ومعاينة OpenStreetMap؛ الإحداثيات تصل إلى Edge Function وتُحفظ كرابط خريطة ضمن `address_text`، دون تغيير مخطط قاعدة البيانات.
+- لوحة الطلبات تعرض رابط موقع العميل عند وجود الإحداثيات.
+- تم إضافة Service Worker وصفحة Offline عربية. التخزين المؤقت يقتصر على ملفات PWA الثابتة، ولا يخزن الطلبات أو بيانات Supabase أو صفحات الإدارة.
+- تم تحديث Manifest ووسوم iOS وألوان المتصفح. الحركات الجديدة خفيفة وتراعي `prefers-reduced-motion`.
+- أول CI على PR #9 كشف خطأ lint بسبب محارف أسطر جديدة escaped داخل `__root.tsx`؛ أُصلح قبل الدمج، وأصبح CI النهائي ناجحاً.
+- نافذة الإدارة العامة لم تُمدد؛ ما زالت مفتوحة وفق انتهاء الخادم المحدد في `2026-11-30T23:59:59Z` (2026-12-01 02:59:59 بتوقيت بغداد).
+- Vercel deployment API رفض نشر نسخة جديدة بسبب بلوغ حد الخطة المجانية `api-deployments-free-per-day`، مع مهلة إعادة محاولة 24 ساعة. لم يتم تجاوز الحد أو تغيير الخطة. الإنتاج ما زال على آخر نشر READY سابق، والتغييرات الجديدة مدمجة في GitHub فقط حتى يتاح نشر جديد.
+- الاختبارات الفعلية على جهاز iOS/Android، وتجربة geolocation، وتجربة Offline بعد تثبيت PWA ما زالت بوابة يدوية لم تُنجز.
