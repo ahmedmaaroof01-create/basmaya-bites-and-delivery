@@ -83,14 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ستي فود بسماية | City Food Basmaya" },
-      { name: "description", content: "اطلب وجباتك من مطعم ستي فود مع توصيل سريع داخل مدينة بسماية." },
-      { name: "theme-color", content: "#c8371f" },
-      { property: "og:title", content: "ستي فود بسماية" },
-      { property: "og:description", content: "اطلب وجباتك من مطعم ستي فود مع توصيل سريع داخل مدينة بسماية." },
+      { title: "مطعمكم | توصيل الطعام في بسماية" },
+      { name: "description", content: "مطعمكم — اطلب وجباتك واستمتع بالتوصيل داخل مدينة بسماية." },
+      { name: "theme-color", content: "#D71935" },
+      { property: "og:title", content: "مطعمكم" },
+      { property: "og:description", content: "مطعمكم — اطلب وجباتك واستمتع بالتوصيل داخل مدينة بسماية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: "@Mat3amkom" },
     ],
     links: [
       {
