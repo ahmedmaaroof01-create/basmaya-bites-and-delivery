@@ -111,6 +111,17 @@ Deno.serve(async (req: Request) => {
       }
       return reply({ ok: true, permissions: "admin" });
     }
+    if (route === "storefront-config" && method === "GET") {
+      const config = await settings();
+      const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
+      return reply({
+        restaurantName: String(config.restaurant_name || "مطعمكم"),
+        trialMode: trial.enabled === true,
+        syntheticDataOnly: trial.synthetic_data_only === true,
+        deliveryFee: Number(config.delivery_fee_iqd || 0),
+        freeDeliveryThreshold: Number(config.free_delivery_threshold_iqd || 0),
+      });
+    }
     if (route === "delivery-areas" && method === "GET") {
       const areas = await db("city_food_delivery_areas?select=id,name_ar,city_section,delivery_fee,minimum_order,estimated_minutes&is_active=eq.true&order=sort_order.asc,id.asc");
       return reply({ areas: areas || [] });
