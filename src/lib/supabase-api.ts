@@ -56,7 +56,7 @@ type ProductRow = {
 };
 type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string };
 
-export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number; trialMode: boolean; syntheticDataOnly: boolean };
+export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number; freeDeliveryThreshold: number; trialMode: boolean; syntheticDataOnly: boolean };
 
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas, configData] = await Promise.all([
@@ -85,7 +85,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
     };
   });
   const area = areas[0];
-  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee ?? configData.deliveryFee ?? 0), trialMode: configData.trialMode, syntheticDataOnly: configData.syntheticDataOnly };
+  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee ?? configData.deliveryFee ?? 0), freeDeliveryThreshold: Number(configData.freeDeliveryThreshold || 0), trialMode: configData.trialMode, syntheticDataOnly: configData.syntheticDataOnly };
 }
 
 export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: string; total: number };
