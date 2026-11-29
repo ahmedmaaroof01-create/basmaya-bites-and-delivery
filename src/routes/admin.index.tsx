@@ -14,10 +14,10 @@ import { actions, useStore } from "@/lib/store";
 export const Route = createFileRoute("/admin/")({
   head: () => ({
     meta: [
-      { title: "إدارة القائمة | ستي فود" },
-      { name: "description", content: "لوحة إدارة قائمة طعام ستي فود." },
-      { property: "og:title", content: "إدارة القائمة | ستي فود" },
-      { property: "og:description", content: "لوحة إدارة قائمة طعام ستي فود." },
+      { title: "إدارة القائمة | مطعمكم" },
+      { name: "description", content: "لوحة إدارة قائمة طعام مطعمكم." },
+      { property: "og:title", content: "إدارة القائمة | مطعمكم" },
+      { property: "og:description", content: "لوحة إدارة قائمة طعام مطعمكم." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
