@@ -150,3 +150,14 @@ export function getTrackingToken(orderNumber: string | number): string {
     return String(current[String(orderNumber)] || "");
   } catch { return ""; }
 }
+
+const ADMIN_TOKEN_KEY = "mat3amkom-admin-access-token";
+export function saveAdminAccessToken(token: string) {
+  if (typeof window !== "undefined") window.localStorage.setItem(ADMIN_TOKEN_KEY, token);
+}
+export function getAdminAccessToken() {
+  return typeof window === "undefined" ? "" : window.localStorage.getItem(ADMIN_TOKEN_KEY) || "";
+}
+export function clearAdminAccessToken() {
+  if (typeof window !== "undefined") window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+}
