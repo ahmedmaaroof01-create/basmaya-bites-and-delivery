@@ -1,0 +1,116 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { COMPLEXES } from "@/lib/menu-data";
+import { cartTotals, formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import { actions, useStore, type Address } from "@/lib/store";
+
+export const Route = createFileRoute("/cart")({
+  head: () => ({
+    meta: [
+      { title: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { name: "description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
+      { property: "og:title", content: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { property: "og:description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: CartPage,
+});
+
+const empty: Address = { name: "", phone: "", complex: "", block: "", building: "", apartment: "", notes: "" };
+
+function CartPage() {
+  const cart = useStore((s) => s.cart);
+  const navigate = useNavigate();
+  const [addr, setAddr] = useState<Address>(empty);
+  const { subtotal, delivery, total } = cartTotals(cart);
+  const up = (k: keyof Address) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setAddr({ ...addr, [k]: e.target.value });
+
+  if (cart.length === 0)
+    return (
+      <div className="mx-auto max-w-md px-4 py-24 text-center">
+        <div className="text-6xl">🛍️</div>
+        <h1 className="mt-4 text-2xl font-bold">سلتك فارغة</h1>
+        <p className="mt-2 text-muted-foreground">تصفح القائمة وأضف وجباتك المفضلة.</p>
+        <Button asChild className="mt-6"><Link to="/">تصفح القائمة</Link></Button>
+      </div>
+    );
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^07\d{9}$/.test(addr.phone.replace(/\s/g, ""))) {
+      toast.error("رقم الهاتف يجب أن يبدأ بـ 07 ويتكون من 11 رقماً");
+      return;
+    }
+    const id = actions.placeOrder({ lines: cart, subtotal, delivery, total, address: { ...addr, phone: addr.phone.replace(/\s/g, "") } });
+    toast.success("تم إرسال طلبك!");
+    void navigate({ to: "/track/$orderId", params: { orderId: id } });
+  }
+
+  return (
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_380px]">
+      <form id="checkout" onSubmit={submit} className="space-y-6">
+        <section className="rounded-2xl border bg-card p-5">
+          <h1 className="mb-4 text-xl font-bold">سلة الطلب</h1>
+          <ul className="divide-y">
+            {cart.map((l) => (
+              <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="text-3xl">{l.emoji}</span>
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{l.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">{[l.sizeLabel, ...l.addonLabels].filter(Boolean).join(" · ")}</div>
+                    <div className="text-sm text-primary">{formatIQD(l.unitPrice * l.quantity)}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button type="button" size="icon" variant="outline" className="size-8" aria-label="زيادة" onClick={() => actions.setQty(l.key, l.quantity + 1)}><Plus /></Button>
+                  <span className="w-6 text-center">{l.quantity}</span>
+                  <Button type="button" size="icon" variant="outline" className="size-8" aria-label="إنقاص" onClick={() => actions.setQty(l.key, l.quantity - 1)}>{l.quantity === 1 ? <Trash2 /> : <Minus />}</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="mb-4 text-xl font-bold">عنوان التوصيل في بسماية</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="name">الاسم</Label><Input id="name" required value={addr.name} onChange={up("name")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="phone">رقم الهاتف</Label><Input id="phone" required dir="ltr" inputMode="tel" placeholder="07XX XXX XXXX" value={addr.phone} onChange={up("phone")} /></div>
+            <div className="space-y-1.5">
+              <Label htmlFor="complex">المجمع</Label>
+              <select id="complex" required value={addr.complex} onChange={up("complex")} className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+                <option value="">اختر المجمع</option>
+                {COMPLEXES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1.5"><Label htmlFor="block">رقم البلوك</Label><Input id="block" required inputMode="numeric" value={addr.block} onChange={up("block")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="building">رقم العمارة</Label><Input id="building" required inputMode="numeric" value={addr.building} onChange={up("building")} /></div>
+            <div className="space-y-1.5"><Label htmlFor="apartment">رقم الشقة</Label><Input id="apartment" required inputMode="numeric" value={addr.apartment} onChange={up("apartment")} /></div>
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="notes">ملاحظات (اختياري)</Label><Textarea id="notes" value={addr.notes} onChange={up("notes")} /></div>
+          </div>
+        </section>
+      </form>
+
+      <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+        <h2 className="mb-4 text-lg font-bold">ملخص الطلب</h2>
+        <dl className="space-y-2 text-sm">
+          <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{formatIQD(subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>رسوم التوصيل</dt><dd>{delivery === 0 ? "مجاني" : formatIQD(delivery)}</dd></div>
+          {delivery > 0 && <p className="text-xs text-muted-foreground">أضف {formatIQD(FREE_DELIVERY_THRESHOLD - subtotal)} للحصول على توصيل مجاني</p>}
+          <div className="flex justify-between border-t pt-3 text-lg font-extrabold"><dt>الإجمالي</dt><dd className="text-primary">{formatIQD(total)}</dd></div>
+        </dl>
+        <p className="mt-3 text-xs text-muted-foreground">الدفع نقداً عند الاستلام</p>
+        <Button type="submit" form="checkout" size="lg" className="mt-4 w-full">تأكيد الطلب</Button>
+      </aside>
+    </div>
+  );
+}

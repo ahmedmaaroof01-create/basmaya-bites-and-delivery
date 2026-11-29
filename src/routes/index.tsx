@@ -1,23 +1,79 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Clock, MapPin, Truck } from "lucide-react";
+import heroImg from "@/assets/hero-food.jpg";
+import { categories, type MenuItem } from "@/lib/menu-data";
+import { formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import { useStore } from "@/lib/store";
+import { ItemDialog } from "@/components/ItemDialog";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "ستي فود بسماية | قائمة الطعام" },
+      { name: "description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
+      { property: "og:title", content: "ستي فود بسماية | قائمة الطعام" },
+      { property: "og:description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const menu = useStore((s) => s.menu);
+  const [cat, setCat] = useState<string>("all");
+  const [selected, setSelected] = useState<MenuItem | null>(null);
+  const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div>
+      <section className="relative isolate overflow-hidden">
+        <img src={heroImg} alt="أطباق ستي فود" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
+        <div className="mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
+          <h1 className="text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
+          <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من ستي فود ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
+          <div className="mt-6 flex flex-wrap gap-3 text-sm">
+            <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
+            <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
+            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> توصيل مجاني فوق {formatIQD(FREE_DELIVERY_THRESHOLD)}</span>
+          </div>
+        </div>
+      </section>
+
+      <div className="sticky top-16 z-30 border-b bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3">
+          {[{ id: "all", name: "الكل", emoji: "⭐" }, ...categories].map((c) => (
+            <button key={c.id} onClick={() => setCat(c.id)}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${cat === c.id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>
+              {c.emoji} {c.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((item) => (
+          <button key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
+            className="group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
+            <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-secondary text-5xl transition group-hover:scale-105">{item.emoji}</div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-center gap-2">
+                <h3 className="truncate font-bold">{item.name}</h3>
+                {item.popular && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">الأكثر طلباً</span>}
+              </div>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>
+              <div className="mt-auto flex items-center justify-between pt-2">
+                <span className="font-extrabold text-primary">{formatIQD(item.price)}</span>
+                <span className="text-sm font-semibold">{item.available ? "+ أضف" : "غير متوفر"}</span>
+              </div>
+            </div>
+          </button>
+        ))}
+      </section>
+      <ItemDialog item={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

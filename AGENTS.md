@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Demo data lives in a browser-storage store (src/lib/store.ts) so the app works without a backend; swap its actions for Lovable Cloud tables when going live.
+- Price math (sizes, add-ons, delivery fee, free-delivery threshold) lives only in src/lib/pricing.ts, covered by src/test/pricing.test.ts.
+- Home-screen support is manifest-only (public/manifest.webmanifest); no service worker unless offline is requested.
