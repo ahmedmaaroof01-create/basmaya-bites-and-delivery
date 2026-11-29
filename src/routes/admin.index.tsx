@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatIQD } from "@/lib/pricing";
 import { adminRequest, getAdminAccessToken } from "@/lib/supabase-api";
+import { actions } from "@/lib/store";
 
 type Product = {
   id: string; category_id: string; category_slug?: string; name_ar: string;
@@ -38,18 +39,29 @@ function AdminMenu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [settings, setSettings] = useState({ restaurant_name: "مطعمكم", support_phone: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
+  const [settingsSaving, setSettingsSaving] = useState(false);
 
   async function load() {
     setLoading(true); setError("");
     try {
-      const [p, c, s] = await Promise.all([
+      const [p, c, s, config] = await Promise.all([
         adminRequest<{ products: Product[] }>("admin/products", "GET", undefined, token),
         adminRequest<{ categories: Category[] }>("admin/categories", "GET", undefined, token),
         adminRequest<Stats>("admin/stats", "GET", undefined, token),
+        adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
       ]);
       setProducts(p.products || []);
       setCategories(c.categories || []);
       setStats(s);
+      const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
+      setSettings({
+        restaurant_name: String(values.restaurant_name || "مطعمكم"),
+        support_phone: String(values.support_phone || ""),
+        delivery_fee_iqd: Number(values.delivery_fee_iqd || 0),
+        free_delivery_threshold_iqd: Number(values.free_delivery_threshold_iqd || 0),
+        minimum_order_iqd: Number(values.minimum_order_iqd || 0),
+      });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "تعذر تحميل بيانات الإدارة");
     } finally { setLoading(false); }
@@ -78,6 +90,22 @@ function AdminMenu() {
       setError(reason instanceof Error ? reason.message : "تعذر حفظ المنتج");
     } finally { setSaving(false); }
   }
+  async function saveSettings(event: React.FormEvent) {
+    event.preventDefault(); setSettingsSaving(true); setError("");
+    try {
+      await adminRequest("admin/settings", "PATCH", {
+        restaurant_name: settings.restaurant_name.trim(),
+        support_phone: settings.support_phone.trim(),
+        delivery_fee_iqd: Number(settings.delivery_fee_iqd),
+        free_delivery_threshold_iqd: Number(settings.free_delivery_threshold_iqd),
+        minimum_order_iqd: Number(settings.minimum_order_iqd),
+      }, token);
+      await actions.loadCatalog();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذر حفظ إعدادات المطعم");
+    } finally { setSettingsSaving(false); }
+  }
+
   async function remove(product: Product) {
     if (!window.confirm(`حذف المنتج «${product.name_ar}»؟`)) return;
     try {
@@ -107,6 +135,18 @@ function AdminMenu() {
         <Stat label="بانتظار التأكيد" value={String(stats.pending)} />
         <Stat label="إيراد الطلبات المسلّمة اليوم" value={formatIQD(stats.todayRevenue)} />
       </div>
+      <section className="mb-8 rounded-2xl border bg-card p-5">
+        <h2 className="mb-4 font-bold">إعدادات المطعم والتوصيل</h2>
+        <form onSubmit={saveSettings} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div><Label htmlFor="restaurant-name">اسم المطعم</Label><Input id="restaurant-name" value={settings.restaurant_name} onChange={(event) => setSettings({ ...settings, restaurant_name: event.target.value })} required /></div>
+          <div><Label htmlFor="support-phone">رقم الدعم</Label><Input id="support-phone" dir="ltr" value={settings.support_phone} onChange={(event) => setSettings({ ...settings, support_phone: event.target.value })} /></div>
+          <div><Label htmlFor="delivery-fee">رسوم التوصيل (د.ع)</Label><Input id="delivery-fee" type="number" min="0" value={settings.delivery_fee_iqd} onChange={(event) => setSettings({ ...settings, delivery_fee_iqd: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="free-threshold">حد التوصيل المجاني (د.ع)</Label><Input id="free-threshold" type="number" min="0" value={settings.free_delivery_threshold_iqd} onChange={(event) => setSettings({ ...settings, free_delivery_threshold_iqd: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="minimum-order">الحد الأدنى للطلب (د.ع)</Label><Input id="minimum-order" type="number" min="0" value={settings.minimum_order_iqd} onChange={(event) => setSettings({ ...settings, minimum_order_iqd: Number(event.target.value) })} /></div>
+          <div className="flex items-end"><Button type="submit" disabled={settingsSaving}>{settingsSaving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}</Button></div>
+        </form>
+        <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
+      </section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-bold">قائمة المنتجات ({products.length})</h2>
         <Button size="sm" onClick={openNew}><Plus /> منتج جديد</Button>
