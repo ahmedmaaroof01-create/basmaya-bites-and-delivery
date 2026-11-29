@@ -5,13 +5,13 @@
 ## المكونات
 - React 19 + TanStack Start + TypeScript + Tailwind CSS.
 - Supabase project: `ATHAR` (project ref: `lckumqvlxnvbatigoxww`) — يستخدم مساحة الجداول ذات البادئة `city_food_`.
-- Edge Function: `city-food-api` لإنشاء الطلبات والتتبع وإدارة بيانات المطعم.
+- Edge Function: `city-food-api` (deployed v15) لإنشاء الطلبات والتتبع وإدارة بيانات المطعم.
 - تخزين السلة محلياً فقط؛ الطلبات والقائمة والإعدادات مصدرها قاعدة البيانات.
 
 ## إعداد التطوير
 أنشئ ملف `.env.local` اعتماداً على `.env.example`:
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_ANON_KEY` (استخدم مفتاح anon legacy المخصص للمتصفح؛ لا تستخدم service role)
 
 لا تضع Service Role Key أو أي مفتاح إداري في المتصفح أو المستودع.
 
