@@ -127,3 +127,6 @@
 - Vitest: success.
 - Production build: success.
 - Supabase Edge Function health: success.
+
+- PR المتابعة بعد الدمج: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/4
+- تم فصل PR المتابعة عن تاريخ PR #2 المدمج لتجنب إعادة عرض التغييرات القديمة في المقارنة مع main.
