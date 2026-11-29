@@ -30,7 +30,9 @@ const empty: Address = { name: "", phone: "", complex: "", block: "", building: 
 function CartPage() {
   const cart = useStore((s) => s.cart);
   const navigate = useNavigate();
-  const [addr, setAddr] = useState<Address>(empty);\n  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);\n  const [locationState, setLocationState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [addr, setAddr] = useState<Address>(empty);
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [locationState, setLocationState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const deliveryFee = useStore((s) => s.deliveryFee);
   const freeDeliveryThreshold = useStore((s) => s.freeDeliveryThreshold);
   const deliveryAreaId = useStore((s) => s.deliveryAreaId);
@@ -127,7 +129,15 @@ function CartPage() {
 
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="mb-4 text-xl font-bold">عنوان التوصيل في بسماية</h2>
-          <div className="mb-4 rounded-xl border border-dashed p-4">\n            <div className="flex flex-wrap items-center justify-between gap-3">\n              <div className="flex items-center gap-2 text-sm"><MapPin className="size-4 text-primary" /><span className="font-semibold">موقع التوصيل على الخريطة</span></div>\n              <Button type="button" variant="outline" size="sm" onClick={useCurrentLocation} disabled={locationState === "loading"}><LocateFixed className="size-4" />{locationState === "loading" ? "جارٍ تحديد الموقع…" : location ? "تحديث موقعي" : "استخدم موقعي"}</Button>\n            </div>\n            {location && <><p className="mt-2 text-xs text-muted-foreground" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</p><iframe title="موقع التوصيل" src={mapSrc} loading="lazy" className="mt-3 h-48 w-full rounded-lg border-0" referrerPolicy="no-referrer-when-downgrade" /><a className="mt-2 inline-block text-xs font-semibold text-primary underline" href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=17/${location.latitude}/${location.longitude}`} target="_blank" rel="noreferrer">فتح الخريطة بشكل كامل</a></>}\n            {!location && <p className="mt-2 text-xs text-muted-foreground">اختياري: حدّد موقعك لتسهيل وصول المندوب، أو أكمل إدخال المجمع والبلوك يدوياً.</p>}\n          </div>\n          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="mb-4 rounded-xl border border-dashed p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm"><MapPin className="size-4 text-primary" /><span className="font-semibold">موقع التوصيل على الخريطة</span></div>
+              <Button type="button" variant="outline" size="sm" onClick={useCurrentLocation} disabled={locationState === "loading"}><LocateFixed className="size-4" />{locationState === "loading" ? "جارٍ تحديد الموقع…" : location ? "تحديث موقعي" : "استخدم موقعي"}</Button>
+            </div>
+            {location && <><p className="mt-2 text-xs text-muted-foreground" dir="ltr">{location.latitude.toFixed(6)}, {location.longitude.toFixed(6)}</p><iframe title="موقع التوصيل" src={mapSrc} loading="lazy" className="mt-3 h-48 w-full rounded-lg border-0" referrerPolicy="no-referrer-when-downgrade" /><a className="mt-2 inline-block text-xs font-semibold text-primary underline" href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=17/${location.latitude}/${location.longitude}`} target="_blank" rel="noreferrer">فتح الخريطة بشكل كامل</a></>}
+            {!location && <p className="mt-2 text-xs text-muted-foreground">اختياري: حدّد موقعك لتسهيل وصول المندوب، أو أكمل إدخال المجمع والبلوك يدوياً.</p>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5"><Label htmlFor="name">الاسم</Label><Input id="name" required value={addr.name} onChange={up("name")} /></div>
             <div className="space-y-1.5"><Label htmlFor="phone">رقم الهاتف</Label><Input id="phone" required dir="ltr" inputMode="tel" placeholder="07XX XXX XXXX" value={addr.phone} onChange={up("phone")} /></div>
             <div className="space-y-1.5">
