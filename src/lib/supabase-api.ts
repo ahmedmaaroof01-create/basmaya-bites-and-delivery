@@ -67,6 +67,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       description: p.description_ar || "",
       price,
       emoji: categoryEmoji[p.category_slug] || "🍽️",
+      imageUrl: p.image_path || undefined,
       available: p.is_available === true,
       sizes: large !== null && large > price
         ? [{ id: "regular", label: "عادي", priceDelta: 0 }, { id: "large", label: "كبير", priceDelta: large - price }]
