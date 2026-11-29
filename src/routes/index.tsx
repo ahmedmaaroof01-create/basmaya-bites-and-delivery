@@ -39,7 +39,7 @@ function Index() {
         <img src={heroImg} alt="أطباق مطعمكم" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
         <div className="storefront-hero__content mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
-          <h1 className="text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
+          <h1 className="storefront-title text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
           <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من مطعمكم ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
@@ -65,7 +65,7 @@ function Index() {
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item) => (
           <button key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
-            className="storefront-product group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
+            className="storefront-product rb-card group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
             <div className="size-24 shrink-0 overflow-hidden rounded-xl bg-secondary transition group-hover:scale-[1.02]">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">لا توجد صورة</div>}</div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2">

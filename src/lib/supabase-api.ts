@@ -96,6 +96,7 @@ export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: strin
 export async function createOrder(input: {
   customerName: string; customerPhone: string; complex: string; block: string;
   building: string; apartment: string; notes: string; lines: CartLine[]; deliveryAreaId: string;
+  latitude?: number; longitude?: number;
 }): Promise<CreatedOrder> {
   return functionRequest("orders", "POST", {
     customerName: input.customerName,
@@ -106,6 +107,7 @@ export async function createOrder(input: {
       buildingLetter: "",
       buildingNumber: input.building,
       apartmentNumber: input.apartment,
+      ...(input.latitude != null && input.longitude != null ? { latitude: input.latitude, longitude: input.longitude } : {}),
     },
     note: input.notes,
     items: input.lines.map((line) => ({

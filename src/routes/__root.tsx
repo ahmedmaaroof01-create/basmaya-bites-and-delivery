@@ -82,7 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "مطعمكم | توصيل الطعام في بسماية" },
       { name: "description", content: "مطعمكم — اطلب وجباتك واستمتع بالتوصيل داخل مدينة بسماية." },
-      { name: "theme-color", content: "#D71935" },
+      { name: "theme-color", content: "#0B0D10" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "مطعمكم" },
       { property: "og:title", content: "مطعمكم" },
       { property: "og:description", content: "مطعمكم — اطلب وجباتك واستمتع بالتوصيل داخل مدينة بسماية." },
       { property: "og:type", content: "website" },
@@ -125,7 +128,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => { void actions.loadCatalog(); }, []);
+  useEffect(() => {
+    void actions.loadCatalog();
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("PWA worker registration failed", error));
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

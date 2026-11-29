@@ -79,7 +79,8 @@ function AdminOrders() {
               </div>
               <div className="mt-4 rounded-xl bg-muted p-3 text-sm">
                 <div className="font-bold">{order.customer_name} · <a href={`tel:${order.customer_phone}`} dir="ltr" className="text-primary">{order.customer_phone}</a></div>
-                <div className="mt-1">{order.address_text}</div>
+                <div className="mt-1">{order.address_text.split(" / https://www.openstreetmap.org/")[0]}</div>
+                {order.address_text.includes("https://www.openstreetmap.org/?mlat=") && <a href={"https://www.openstreetmap.org/" + order.address_text.split("https://www.openstreetmap.org/").pop()} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-primary underline">فتح موقع العميل على الخريطة</a>}
                 {(order.building_letter || order.building_number || order.apartment_number) && <div>عمارة {order.building_letter} {order.building_number} · شقة {order.apartment_number}</div>}
                 {order.customer_note && <div className="mt-1">ملاحظة العميل: {order.customer_note}</div>}
               </div>
