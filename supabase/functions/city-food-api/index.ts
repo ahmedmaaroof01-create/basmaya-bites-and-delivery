@@ -43,6 +43,13 @@ function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
+function baghdadDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Baghdad", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value || "";
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
 function cleanText(value: unknown, max = 200) {
   return String(value ?? "").trim().slice(0, max);
 }
@@ -274,8 +281,8 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "admin/stats" && method === "GET") {
       const rows = await db("city_food_orders?select=status,total,created_at");
-      const today = new Date().toISOString().slice(0, 10);
-      const todays = rows.filter((x: any) => String(x.created_at).slice(0, 10) === today);
+      const today = baghdadDateKey();
+      const todays = rows.filter((x: any) => baghdadDateKey(new Date(x.created_at)) === today);
       return reply({
         totalOrders: rows.length,
         todayOrders: todays.length,

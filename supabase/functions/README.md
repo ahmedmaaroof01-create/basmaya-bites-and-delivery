@@ -2,7 +2,7 @@
 
 - Function slug: `city-food-api` (kept stable for existing frontend routing).
 - Project ref: `lckumqvlxnvbatigoxww` (Supabase project ATHAR; app tables are isolated with the `city_food_` prefix).
-- Deployed version: **15**.
+- Deployed version: **16**.
 - Public routes: health, delivery areas, guest order creation, public tracking and modification responses.
 - Admin routes require a valid Supabase Auth access token and a row in `public.city_food_admins`.
 - First owner bootstrap is restricted to the verified owner email and only while the admin table is empty.
@@ -16,3 +16,4 @@
 - Do not add the service-role key to `.env.local`, Vercel client variables, or source control.
 - The current database has no admin row yet. The owner must complete the email OTP bootstrap before protected admin routes can be used.
 - Public menu views `categories` and `products` now use `security_invoker = true` so the underlying RLS policies remain effective.
+\n- Daily order/revenue metrics use the Baghdad timezone (`Asia/Baghdad`), not UTC.\n
