@@ -90,6 +90,7 @@ function CartPage() {
         notes: addr.notes,
         lines: cart,
         deliveryAreaId,
+        ...(location ? location : {}),
       });
       saveTrackingCredentials(created.orderNumber, created.trackingToken);
       actions.clearCart();
