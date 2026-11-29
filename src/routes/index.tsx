@@ -26,12 +26,14 @@ function Index() {
   const categories = useStore((s) => s.categories);
   const catalogStatus = useStore((s) => s.catalogStatus);
   const catalogError = useStore((s) => s.catalogError);
+  const trialMode = useStore((s) => s.trialMode);
   const [cat, setCat] = useState<string>("all");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
 
   return (
     <div>
+      {trialMode && <div role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-xs font-semibold text-amber-800 dark:text-amber-200">وضع تجريبي: الطلبات الحالية للاختبار وليست استقبالاً تشغيلياً نهائياً.</div>}
       <section className="relative isolate overflow-hidden">
         <img src={heroImg} alt="أطباق مطعمكم" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
