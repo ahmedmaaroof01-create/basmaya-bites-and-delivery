@@ -29,10 +29,10 @@ function Index() {
 
   return (
     <div>
-      <section className="relative isolate overflow-hidden">
+      <section className="storefront-hero relative isolate overflow-hidden">
         <img src={heroImg} alt="أطباق ستي فود" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
-        <div className="mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
+        <div className="storefront-hero__content mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
           <h1 className="text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
           <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من ستي فود ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
@@ -57,7 +57,7 @@ function Index() {
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item) => (
           <button key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
-            className="group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
+            className="storefront-product group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
             <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-secondary text-5xl transition group-hover:scale-105">{item.emoji}</div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2">
