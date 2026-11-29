@@ -48,7 +48,7 @@ function CartPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^07\\d{9}$/.test(addr.phone.replace(/\\s/g, ""))) {
+    if (!/^07\d{9}$/.test(addr.phone.replace(/\s/g, ""))) {
       toast.error("رقم الهاتف يجب أن يبدأ بـ 07 ويتكون من 11 رقماً");
       return;
     }
@@ -56,7 +56,7 @@ function CartPage() {
       if (!deliveryAreaId) throw new Error("منطقة التوصيل غير مهيأة حالياً");
       const created = await createOrder({
         customerName: addr.name,
-        customerPhone: addr.phone.replace(/\\s/g, ""),
+        customerPhone: addr.phone.replace(/\s/g, ""),
         complex: addr.complex,
         block: addr.block,
         building: addr.building,
