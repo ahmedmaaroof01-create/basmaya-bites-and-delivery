@@ -26,7 +26,6 @@ function Index() {
   const categories = useStore((s) => s.categories);
   const catalogStatus = useStore((s) => s.catalogStatus);
   const catalogError = useStore((s) => s.catalogError);
-  const deliveryFee = useStore((s) => s.deliveryFee);
   const [cat, setCat] = useState<string>("all");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
