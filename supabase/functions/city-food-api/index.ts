@@ -80,6 +80,13 @@ async function authenticatedUser(req: Request) {
   try { return await response.json(); } catch { return null; }
 }
 
+// Temporary unauthenticated admin window requested by the owner.
+ // This is enforced server-side and expires automatically; remove after owner bootstrap.
+const TEMP_ADMIN_OPEN_UNTIL = Date.parse("2026-11-30T23:59:59Z");
+function isTemporaryAdminWindowOpen() {
+  return Number.isFinite(TEMP_ADMIN_OPEN_UNTIL) && Date.now() < TEMP_ADMIN_OPEN_UNTIL;
+}
+
 async function isCityFoodAdmin(req: Request) {
   const user = await authenticatedUser(req);
   if (!user?.id) return false;
@@ -96,7 +103,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (route.startsWith("admin/") && route !== "admin/bootstrap") {
-      if (!(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
+      if (!isTemporaryAdminWindowOpen() && !(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
     }
     if (route === "health" && method === "GET") {
       return reply({ ok: true, project: "MAT3AMKOM" });

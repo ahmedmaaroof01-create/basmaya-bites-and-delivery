@@ -84,3 +84,17 @@
 - تكامل Vercel ما زال متصلاً فقط بمساحة GitHub `ahmedfouaadqi-glitch`؛ الحساب الثاني `ahmedmaaroof01-create` غير مثبت كتطبيق GitHub داخل Vercel. لذلك لم يتم إنشاء deployment أو تغيير بيئة الإنتاج.
 - PRs السابقة (#1 إلى #5) مغلقة؛ الفروع القديمة بقيت محفوظة كمرجع، ولم يُعاد كتابة تاريخ Git أو حذف سجلات.
 - المرحلة التالية تعتمد على OTP المالك وربط Vercel بالحساب الثاني، ثم اختبار دورة الطلب الحقيقية قبل تعطيل وضع التجربة.
+
+## إصلاح خطأ Vercel وفتح الإدارة مؤقتاً — 2026-11-29
+
+- سجل Vercel الفعلي كشف خطأ SSR: `ReferenceError: freeDeliveryThreshold is not defined` داخل `src/routes/index.tsx`. تم إصلاحه بقراءة قيمة الحد من Store عبر `useStore`.
+- مشروع Vercel `basmaya-bites-and-delivery` مرتبط فعلياً بمستودع GitHub الصحيح `ahmedmaaroof01-create/basmaya-bites-and-delivery`، والـ deployment السابق كان READY لكن بلا متغيرات بيئة.
+- أضيف `VITE_TEMP_ADMIN_OPEN` في واجهة الإدارة كإعداد نشر مؤقت، مع تحقق خادمي مستقل.
+- نافذة الإدارة العامة في Edge Function محددة حتى `2026-11-30T23:59:59Z` وتنتهي تلقائياً؛ لا تتطلب OTP، لكنها تسمح لأي زائر بتنفيذ عمليات الإدارة حتى انتهاء النافذة.
+- بعد الانتهاء، تعود حماية OTP + عضوية `city_food_admins` تلقائياً.
+- لا يُحوّل وضع الطلبات من التجربة إلى الإنتاج، ولا تُحذف بيانات.
+
+
+- `city-food-api` تم تحديثها إلى **v17 ACTIVE** لفتح لوحة الإدارة مؤقتاً دون OTP حتى 2026-11-30T23:59:59Z، مع انتهاء تلقائي في الخادم.
+- Vercel envs أضيفت: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TEMP_ADMIN_OPEN=true` للـ production/preview/development.
+- يجب تعطيل `VITE_TEMP_ADMIN_OPEN` بعد انتهاء الفترة، مع العلم أن الخادم سيرفض العمليات الإدارية تلقائياً بعد الموعد حتى لو بقيت قيمة الواجهة true.
