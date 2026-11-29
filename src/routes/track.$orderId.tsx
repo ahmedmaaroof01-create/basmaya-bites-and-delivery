@@ -7,10 +7,10 @@ import { useStore } from "@/lib/store";
 export const Route = createFileRoute("/track/$orderId")({
   head: ({ params }) => ({
     meta: [
-      { title: `تتبع الطلب ${params.orderId} | ستي فود بسماية` },
-      { name: "description", content: "حالة طلبك من ستي فود." },
-      { property: "og:title", content: "تتبع الطلب | ستي فود بسماية" },
-      { property: "og:description", content: "حالة طلبك من ستي فود." },
+      { title: `تتبع الطلب ${params.orderId} | مطعمكم بسماية` },
+      { name: "description", content: "حالة طلبك من مطعمكم." },
+      { property: "og:title", content: "تتبع الطلب | مطعمكم بسماية" },
+      { property: "og:description", content: "حالة طلبك من مطعمكم." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
