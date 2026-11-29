@@ -125,7 +125,12 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  useEffect(() => {\n    void actions.loadCatalog();\n    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("PWA worker registration failed", error));\n  }, []);
+  useEffect(() => {
+    void actions.loadCatalog();
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch((error) => console.warn("PWA worker registration failed", error));
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
