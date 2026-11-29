@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { COMPLEXES } from "@/lib/menu-data";
-import { cartTotals, formatIQD } from "@/lib/pricing";
+import { cartTotals, formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
 import { actions, useStore, type Address } from "@/lib/store";
 import { createOrder, saveTrackingCredentials } from "@/lib/supabase-api";
 
@@ -125,6 +125,7 @@ function CartPage() {
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{formatIQD(subtotal)}</dd></div>
           <div className="flex justify-between"><dt>رسوم التوصيل</dt><dd>{delivery === 0 ? "مجاني" : formatIQD(delivery)}</dd></div>
+          {delivery > 0 && <p className="text-xs text-muted-foreground">أضف {formatIQD(Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal))} للحصول على توصيل مجاني</p>}
           
           <div className="flex justify-between border-t pt-3 text-lg font-extrabold"><dt>الإجمالي</dt><dd className="text-primary">{formatIQD(total)}</dd></div>
         </dl>
