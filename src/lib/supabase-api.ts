@@ -2,12 +2,12 @@ import type { Category, MenuItem } from "./menu-data";
 import type { CartLine } from "./pricing";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 const FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/city-food-api` : "";
 
 function config() {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
-    throw new Error("إعدادات اتصال قاعدة البيانات غير مكتملة. تحقق من VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY.");
+    throw new Error("إعدادات اتصال قاعدة البيانات غير مكتملة. تحقق من VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY أو VITE_SUPABASE_ANON_KEY.");
   }
   return { url: SUPABASE_URL, key: SUPABASE_KEY };
 }
