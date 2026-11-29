@@ -137,3 +137,10 @@
 - CI على فرع المتابعة: lint + Vitest + production build + Supabase health check كلها ناجحة.
 - أُغلق PR #1 لأنه أصبح مكرراً بعد نقل التصميم ودمجه.
 - أُغلق PR #3 لأنه كان يعيد عرض تغييرات PR #2 المدمج؛ PR #4 كان الـ follow-up النظيف.
+
+## تصحيح مفتاح Supabase في المتصفح
+- PR #5: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/5
+- بيئة Vercel تستخدم `sb_publishable_…`، وليس JWT anon key legacy.
+- تم تعديل عميل REST حتى يرسل المفتاح في `apikey` فقط، ولا يرسل Bearer إلا مع access token حقيقي.
+- أضيفت اختبارات تغطي public request وauthenticated request وheaders الإضافية.
+- لم تتغير بيانات قاعدة البيانات في هذه المرحلة.

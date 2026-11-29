@@ -12,16 +12,20 @@ function config() {
   return { url: SUPABASE_URL, key: SUPABASE_KEY };
 }
 
+export function buildSupabaseHeaders(key: string, token?: string, extra?: HeadersInit): Headers {
+  const headers = new Headers(extra);
+  headers.set("apikey", key);
+  headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  else headers.delete("Authorization");
+  return headers;
+}
+
 async function request<T>(path: string, init: RequestInit = {}, token?: string): Promise<T> {
   const { url, key } = config();
   const response = await fetch(`${url}${path}`, {
     ...init,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${token || key}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
+    headers: buildSupabaseHeaders(key, token, init.headers),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload?.error || payload?.message || "تعذر الاتصال بالخادم");
