@@ -122,3 +122,42 @@
     color: var(--color-foreground);
   }
 }
+
+
+/* Mat3amkom brand palette — black, yellow, red, blue */
+:root {
+  --background: oklch(0.16 0.008 260);
+  --foreground: oklch(0.97 0.008 90);
+  --card: oklch(0.22 0.01 260);
+  --card-foreground: oklch(0.97 0.008 90);
+  --popover: oklch(0.22 0.01 260);
+  --popover-foreground: oklch(0.97 0.008 90);
+  --primary: oklch(0.58 0.23 25);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.48 0.16 255);
+  --secondary-foreground: oklch(0.99 0 0);
+  --muted: oklch(0.27 0.012 260);
+  --muted-foreground: oklch(0.76 0.012 260);
+  --accent: oklch(0.84 0.17 88);
+  --accent-foreground: oklch(0.18 0.02 70);
+  --border: oklch(0.34 0.012 260);
+  --input: oklch(0.34 0.012 260);
+  --ring: oklch(0.84 0.17 88);
+  --sidebar: oklch(0.19 0.01 260);
+  --sidebar-foreground: oklch(0.97 0.008 90);
+  --sidebar-primary: oklch(0.58 0.23 25);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.27 0.012 260);
+  --sidebar-accent-foreground: oklch(0.97 0.008 90);
+  --sidebar-border: oklch(0.34 0.012 260);
+  --sidebar-ring: oklch(0.84 0.17 88);
+  --gradient-hero: linear-gradient(115deg, oklch(0.12 0.01 260 / 0.94), oklch(0.24 0.04 25 / 0.76));
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+/* Keep text and controls legible over the dark brand surface. */
+.storefront-hero { border-bottom: 1px solid var(--color-border); }
+.storefront-product { background: var(--color-card); color: var(--color-card-foreground); }

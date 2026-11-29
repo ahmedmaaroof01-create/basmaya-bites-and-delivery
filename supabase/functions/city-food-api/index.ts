@@ -1,0 +1,407 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const BASE = `${SUPABASE_URL}/rest/v1`;
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+};
+
+function reply(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: cors });
+}
+function fail(message: string, status = 400) {
+  return reply({ error: message }, status);
+}
+async function db(path: string, init: RequestInit = {}) {
+  const response = await fetch(`${BASE}/${path}`, {
+    ...init,
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+      ...(init.headers || {}),
+    },
+  });
+  const text = await response.text();
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!response.ok) throw new Error(typeof data === "object" ? data?.message || data?.hint || "Database request failed" : "Database request failed");
+  return data;
+}
+const enc = new TextEncoder();
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+function safePhone(value: string) {
+  const s = String(value || "").replace(/\s/g, "");
+  return s.length > 6 ? s.slice(0, 4) + "••••" + s.slice(-2) : "••••••";
+}
+function cleanText(value: unknown, max = 200) {
+  return String(value ?? "").trim().slice(0, max);
+}
+async function body(req: Request) {
+  try { return await req.json(); } catch { return {}; }
+}
+async function settings() {
+  const rows = await db("city_food_settings?select=key,value");
+  return Object.fromEntries((rows || []).map((r: any) => [r.key, r.value]));
+}
+async function getProducts(ids: string[]) {
+  const filter = ids.map((id) => `"${id}"`).join(",");
+  return await db(`city_food_products?select=id,name_ar,price_iqd,large_price_iqd,is_available,image_path,category_id&id=in.(${encodeURIComponent(filter)})`);
+}
+
+
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+const OWNER_ADMIN_EMAIL = "ahmed.maaroof01@gmail.com";
+
+async function authenticatedUser(req: Request) {
+  const header = req.headers.get("authorization") || "";
+  const token = header.match(/^Bearer\\s+(.+)$/i)?.[1];
+  if (!token || !ANON_KEY) return null;
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) return null;
+  try { return await response.json(); } catch { return null; }
+}
+
+async function isCityFoodAdmin(req: Request) {
+  const user = await authenticatedUser(req);
+  if (!user?.id) return false;
+  const rows = await db(`city_food_admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+  return Array.isArray(rows) && rows.some((row: any) => row.user_id === user.id);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+  const marker = url.pathname.indexOf("/city-food-api");
+  const route = (marker >= 0 ? url.pathname.slice(marker + "/city-food-api".length) : "").replace(/^\/+|\/+$/g, "");
+  const method = req.method.toUpperCase();
+
+  try {
+    if (route.startsWith("admin/") && route !== "admin/bootstrap") {
+      if (!(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
+    }
+    if (route === "health" && method === "GET") {
+      return reply({ ok: true, project: "CITY FOOD" });
+    }
+    if (route === "admin/bootstrap" && method === "POST") {
+      const user = await authenticatedUser(req);
+      if (!user?.id || !user.email_confirmed_at || String(user.email || "").toLowerCase() !== OWNER_ADMIN_EMAIL) {
+        return fail("يجب تسجيل الدخول ببريد المالك وتأكيده أولاً", 403);
+      }
+      const admins = await db("city_food_admins?select=user_id&limit=10");
+      if (admins.length && !admins.some((row: any) => row.user_id === user.id)) {
+        return fail("تم تهيئة حساب المدير الأول مسبقاً", 409);
+      }
+      if (!admins.length) {
+        await db("city_food_admins", { method: "POST", body: JSON.stringify([{ user_id: user.id }]) });
+      }
+      return reply({ ok: true, permissions: "admin" });
+    }
+    if (route === "storefront-config" && method === "GET") {
+      const config = await settings();
+      const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
+      return reply({
+        restaurantName: String(config.restaurant_name || "مطعمكم"),
+        trialMode: trial.enabled === true,
+        syntheticDataOnly: trial.synthetic_data_only === true,
+        deliveryFee: Number(config.delivery_fee_iqd || 0),
+        freeDeliveryThreshold: Number(config.free_delivery_threshold_iqd || 0),
+      });
+    }
+    if (route === "delivery-areas" && method === "GET") {
+      const areas = await db("city_food_delivery_areas?select=id,name_ar,city_section,delivery_fee,minimum_order,estimated_minutes&is_active=eq.true&order=sort_order.asc,id.asc");
+      return reply({ areas: areas || [] });
+    }
+    if (route === "orders" && method === "POST") {
+      const input = await body(req);
+      const customerName = cleanText(input.customerName, 100);
+      const customerPhone = cleanText(input.customerPhone, 30);
+      const address = input.address || {};
+      const buildingLetter = cleanText(address.buildingLetter, 8);
+      const buildingNumber = cleanText(address.buildingNumber, 20);
+      const apartmentNumber = cleanText(address.apartmentNumber, 20);
+      const items = Array.isArray(input.items) ? input.items.slice(0, 30) : [];
+      if (customerName.length < 2 || customerPhone.length < 7 || !buildingNumber || !apartmentNumber || !items.length) return fail("يرجى إكمال بيانات الطلب والعنوان");
+      const ids = [...new Set(items.map((x: any) => cleanText(x.productId, 80)).filter(Boolean))];
+      const products = await getProducts(ids);
+      if (products.length !== ids.length) return fail("بعض المنتجات لم تعد متاحة");
+      const productMap = new Map(products.map((p: any) => [p.id, p]));
+      let subtotal = 0;
+      const normalized = [];
+      for (const item of items) {
+        const product: any = productMap.get(cleanText(item.productId, 80));
+        const quantity = Math.max(1, Math.min(20, Math.floor(Number(item.quantity) || 1)));
+        const size = item.size === "large" ? "large" : "regular";
+        if (!product || product.is_available !== true) return fail("أحد المنتجات غير متاح حالياً");
+        const price = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : product.price_iqd);
+        if (!Number.isSafeInteger(price) || price < 0) return fail("سعر أحد المنتجات غير صالح", 409);
+        subtotal += price * quantity;
+        normalized.push({ product_id: product.id, product_name: product.name_ar, unit_price: price, quantity, selected_options: [{ size }], line_total: price * quantity });
+      }
+      const areaId = cleanText(address.deliveryAreaId, 80);
+      const areaRows = await db("city_food_delivery_areas?select=id,name_ar,city_section,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc,id.asc");
+      const area = areaRows.find((x: any) => x.id === areaId) || (!areaId ? areaRows[0] : null);
+      if (!area) return fail("منطقة التوصيل غير متاحة", 422);
+      const appSettings = await settings();
+      const freeDeliveryThreshold = Number(appSettings.free_delivery_threshold_iqd || 0);
+      const deliveryFee = freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : Number(area.delivery_fee);
+      const minimumOrder = Number(area.minimum_order || 0);
+      if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0 || !Number.isSafeInteger(minimumOrder) || minimumOrder < 0) return fail("إعدادات المنطقة غير صالحة", 503);
+      if (subtotal < minimumOrder) return fail(`الحد الأدنى للطلب في ${area.name_ar} هو ${minimumOrder.toLocaleString("en-US")} د.ع`, 422);
+      const token = randomToken();
+      const created = await db("rpc/city_food_create_order", {
+        method: "POST",
+        body: JSON.stringify({
+          p_customer_name: customerName,
+          p_customer_phone: customerPhone,
+          p_building_letter: buildingLetter,
+          p_building_number: buildingNumber,
+          p_apartment_number: apartmentNumber,
+          p_customer_note: cleanText(input.note, 500),
+          p_subtotal: subtotal,
+          p_delivery_fee: deliveryFee,
+          p_items: normalized.map((item) => ({
+            product_id: item.product_id,
+            product_name: item.product_name,
+            unit_price: item.unit_price,
+            quantity: item.quantity,
+            selected_options: item.selected_options,
+            line_total: item.line_total
+          })),
+          p_tracking_token_hash: await sha256(token)
+        })
+      });
+      const order = Array.isArray(created) ? created[0] : created;
+      await db(`city_food_orders?id=eq.${order.order_id}`, { method: "PATCH", body: JSON.stringify({ delivery_area_id: area.id, address_text: [area.name_ar, cleanText(address.addressText,240), buildingLetter, buildingNumber, apartmentNumber, address.latitude && address.longitude ? "https://www.openstreetmap.org/?mlat=" + Number(address.latitude) + "&mlon=" + Number(address.longitude) : ""].filter(Boolean).join(" / ") }) });
+      await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, previous_status: null, new_status: "pending", reason: "تم استلام الطلب" }]) });
+      await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
+      return reply({ ok: true, orderNumber: order.order_number, trackingToken: token, total: Number(order.total) }, 201);    }
+    if (route === "track" && method === "POST") {
+      const input = await body(req);
+      const orderNumber = Number(input.orderNumber ?? input.order_number);
+      const token = cleanText(input.trackingToken ?? input.tracking_token, 200);
+      if (!Number.isSafeInteger(orderNumber) || !token) return fail("بيانات التتبع غير صالحة", 401);
+      const hash = await sha256(token);
+      const rows = await db(`city_food_orders?select=*&order_number=eq.${orderNumber}&limit=1`);
+      const order = rows[0];
+      if (!order) return fail("لم يتم العثور على الطلب", 404);
+      const verified = await db(`city_food_order_tracking?select=order_id&order_id=eq.${order.id}&token_hash=eq.${hash}&limit=1`);
+      if (!verified.length) return fail("رمز التتبع غير صحيح", 401);
+      const items = await db(`city_food_order_items?select=product_name,quantity,line_total&order_id=eq.${order.id}`);
+      const events = await db(`city_food_order_status_events?select=previous_status,new_status,reason,created_at&order_id=eq.${order.id}&order=created_at.asc`);
+      return reply({ order: { order_number: order.order_number, status: order.status, total_iqd: order.total, admin_note: order.admin_note }, items: items.map((x: any) => ({ product_name_ar: x.product_name, quantity: x.quantity, line_total_iqd: x.line_total })), events, notifications: events.map((e: any) => ({ title_ar: "تحديث حالة الطلب", body_ar: e.reason || e.new_status, created_at: e.created_at })) });
+    }
+    if (route === "respond-modification" && method === "POST") {
+      const input = await body(req);
+      const orderNumber = Number(input.orderNumber ?? input.order_number);
+      const token = cleanText(input.trackingToken ?? input.tracking_token, 200);
+      if (!Number.isSafeInteger(orderNumber) || !token || typeof input.approve !== "boolean") return fail("بيانات الرد غير صالحة", 400);
+      const orders = await db(`city_food_orders?select=id,status,subtotal,delivery_fee,total&order_number=eq.${orderNumber}&limit=1`);
+      const order = orders[0];
+      if (!order) return fail("الطلب غير موجود", 404);
+      const hash = await sha256(token);
+      const verified = await db(`city_food_order_tracking?select=order_id&order_id=eq.${order.id}&token_hash=eq.${hash}&limit=1`);
+      if (!verified.length) return fail("رمز التتبع غير صحيح", 401);
+      const revisions = await db(`city_food_order_revisions?select=*&order_id=eq.${order.id}&status=eq.pending&order=created_at.desc&limit=1`);
+      const revision = revisions[0];
+      if (!revision || order.status !== "modified") return fail("لا يوجد تعديل ينتظر الرد", 409);
+      const nextStatus = input.approve ? "confirmed" : (revision.previous_status || "confirmed");
+      if (input.approve) {
+        await db(`city_food_order_items?order_id=eq.${order.id}`, { method: "DELETE" });
+        const proposed = Array.isArray(revision.proposed_items) ? revision.proposed_items : [];
+        if (proposed.length) await db("city_food_order_items", { method: "POST", body: JSON.stringify(proposed.map((x: any) => ({ order_id: order.id, product_id: x.product_id, product_name: x.product_name, unit_price: x.unit_price, quantity: x.quantity, selected_options: x.selected_options || [], line_total: x.line_total }))) });
+        const subtotal = proposed.reduce((sum: number, x: any) => sum + Number(x.line_total || 0), 0);
+        await db(`city_food_orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ subtotal, total: subtotal + Number(order.delivery_fee || 0), status: nextStatus, updated_at: new Date().toISOString() }) });
+      } else {
+        await db(`city_food_orders?id=eq.${order.id}`, { method: "PATCH", body: JSON.stringify({ status: nextStatus, updated_at: new Date().toISOString() }) });
+      }
+      await db(`city_food_order_revisions?id=eq.${revision.id}`, { method: "PATCH", body: JSON.stringify({ status: input.approve ? "approved" : "rejected", responded_at: new Date().toISOString() }) });
+      await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.id, previous_status: "modified", new_status: nextStatus, reason: input.approve ? "Customer approved proposed change" : "Customer rejected proposed change" }]) });
+      return reply({ ok: true, status: nextStatus });
+    }
+
+    if (route === "admin/orders" && method === "GET") {
+      const rows = await db("city_food_orders?select=*,city_food_order_items(product_name,quantity,line_total)&order=created_at.desc&limit=100");
+      return reply({ orders: rows.map((o: any) => ({ ...o, total_iqd: o.total, customer_note: o.customer_note || o.notes, order_items: (o.city_food_order_items || []).map((i: any) => ({ product_name_ar: i.product_name, quantity: i.quantity, line_total_iqd: i.line_total })) })) });
+    }
+    if (route === "admin/orders" && method === "PATCH") {
+      const input = await body(req);
+      const id = cleanText(input.id ?? input.orderId, 80);
+      const status = cleanText(input.status, 40);
+      const allowed = ["confirmed", "modified", "preparing", "out_for_delivery", "delivered", "rejected", "cancelled"];
+      if (!id || !allowed.includes(status)) return fail("تحديث الحالة غير صالح");
+      const old = await db(`city_food_orders?select=id,status& id=eq.${id}&limit=1`.replace("& id=", "&id="));
+      if (!old.length) return fail("الطلب غير موجود", 404);
+      if (status === "modified") {
+        const modification = input.modification || {};
+        const requested = Array.isArray(modification.items) ? modification.items.slice(0, 30) : [];
+        if (!requested.length) return fail("أضف صنفاً واحداً على الأقل للتعديل");
+        const ids = [...new Set(requested.map((x: any) => cleanText(x.productId, 80)).filter(Boolean))];
+        const products = await getProducts(ids);
+        if (products.length !== ids.length) return fail("أحد الأصناف غير موجود");
+        const map = new Map(products.map((p: any) => [p.id, p]));
+        const proposed = [];
+        for (const item of requested) {
+          const product: any = map.get(cleanText(item.productId, 80));
+          const quantity = Math.max(1, Math.min(30, Math.floor(Number(item.quantity) || 1)));
+          const size = item.size === "large" ? "large" : "regular";
+          if (!product || product.is_available !== true) return fail("أحد الأصناف غير متاح");
+          const unit = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : product.price_iqd);
+          if (!Number.isSafeInteger(unit) || unit < 0) return fail("سعر غير صالح");
+          proposed.push({ product_id: product.id, product_name: product.name_ar, unit_price: unit, quantity, selected_options: [{ size }], line_total: unit * quantity });
+        }
+        const subtotal = proposed.reduce((sum: number, x: any) => sum + x.line_total, 0);
+        const orderRows = await db(`city_food_orders?select=delivery_fee&id=eq.${id}&limit=1`);
+        if (!orderRows.length) return fail("الطلب غير موجود", 404);
+        const total = subtotal + Number(orderRows[0].delivery_fee || 0);
+        await db("city_food_order_revisions", { method: "POST", body: JSON.stringify([{ order_id: id, proposed_items: proposed, proposed_total: total, previous_status: old[0].status, note: cleanText(input.note ?? input.adminNote, 300), status: "pending" }]) });
+      }
+      await db(`city_food_orders?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ status, admin_note: cleanText(input.adminNote ?? input.note, 300), updated_at: new Date().toISOString() }) });
+      await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: id, previous_status: old[0].status, new_status: status, reason: cleanText(input.adminNote ?? input.note, 300) || "Admin action" }]) });
+      await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: id, event_key: "order_" + status, title_ar: "تحديث حالة الطلب", body_ar: cleanText(input.adminNote ?? input.note, 300) || ("تم تحديث حالة الطلب إلى " + status) }]) });
+      return reply({ ok: true });
+    }
+    if (route === "admin/stats" && method === "GET") {
+      const rows = await db("city_food_orders?select=status,total,created_at");
+      const today = new Date().toISOString().slice(0, 10);
+      const todays = rows.filter((x: any) => String(x.created_at).slice(0, 10) === today);
+      return reply({
+        totalOrders: rows.length,
+        todayOrders: todays.length,
+        pending: rows.filter((x: any) => x.status === "pending").length,
+        todayRevenue: todays.filter((x: any) => x.status === "delivered").reduce((sum: number, x: any) => sum + Number(x.total), 0)
+      });
+    }
+    if (route === "admin/products" && method === "DELETE") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف المنتج مطلوب");
+      await db(`city_food_products?id=eq.${id}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
+    if (route === "admin/products" && method === "GET") {
+      const rows = await db("products?select=*&order=sort_order.asc,id.asc");
+      return reply({ products: rows });
+    }
+    if (route === "admin/products" && ["POST", "PATCH"].includes(method)) {
+      const input = await body(req);
+      const record: any = {
+        name_ar: cleanText(input.name_ar ?? input.name, 120),
+        description_ar: cleanText(input.description_ar ?? input.description, 500),
+        price_iqd: Math.max(0, Math.floor(Number(input.price_iqd ?? input.price) || 0)),
+        base_price: Math.max(0, Number(input.price_iqd ?? input.price) || 0),
+        large_price_iqd: input.large_price_iqd == null ? null : Math.max(0, Math.floor(Number(input.large_price_iqd) || 0)),
+        is_available: input.is_available !== false,
+        image_path: cleanText(input.image_path ?? input.imageUrl, 500) || null,
+        sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)),
+        category_id: cleanText(input.category_id, 80) || null,
+      };
+      if (!record.name_ar) return fail("اسم المنتج مطلوب");
+      if (method === "POST") await db("city_food_products", { method: "POST", body: JSON.stringify([record]) });
+      else {
+        const id = cleanText(input.id, 80); if (!id) return fail("معرّف المنتج مطلوب");
+        await db(`city_food_products?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(record) });
+      }
+      return reply({ ok: true });
+    }
+    if (route === "admin/categories" && method === "DELETE") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف التصنيف مطلوب");
+      await db(`city_food_categories?id=eq.${id}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
+    if (route === "admin/categories" && method === "GET") return reply({ categories: await db("categories?select=*&order=sort_order.asc,id.asc") });
+    if (route === "admin/categories" && ["POST", "PATCH"].includes(method)) {
+      const input = await body(req);
+      const record = { name_ar: cleanText(input.name_ar ?? input.name, 100), slug: cleanText(input.slug ?? input.name_ar, 80).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, "-"), sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)), is_active: input.is_active !== false };
+      if (!record.name_ar || !record.slug) return fail("اسم التصنيف مطلوب");
+      if (method === "POST") await db("city_food_categories", { method: "POST", body: JSON.stringify([record]) });
+      else { const id = cleanText(input.id, 80); if (!id) return fail("معرّف التصنيف مطلوب"); await db(`city_food_categories?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(record) }); }
+      return reply({ ok: true });
+    }
+    if (route === "admin/delivery-areas" && method === "GET") {
+      return reply({ areas: await db("city_food_delivery_areas?select=*&order=sort_order.asc,id.asc") });
+    }
+    if (route === "admin/delivery-areas" && ["POST", "PATCH"].includes(method)) {
+      const input = await body(req);
+      const record = {
+        name_ar: cleanText(input.name_ar, 120),
+        city_section: cleanText(input.city_section, 120),
+        delivery_fee: Math.max(0, Math.floor(Number(input.delivery_fee) || 0)),
+        minimum_order: Math.max(0, Math.floor(Number(input.minimum_order) || 0)),
+        estimated_minutes: Math.max(1, Math.min(240, Math.floor(Number(input.estimated_minutes) || 30))),
+        is_active: input.is_active !== false,
+        sort_order: Math.floor(Number(input.sort_order) || 0),
+        updated_at: new Date().toISOString()
+      };
+      if (!record.name_ar) return fail("اسم المنطقة مطلوب");
+      if (method === "POST") await db("city_food_delivery_areas", { method: "POST", body: JSON.stringify([record]) });
+      else {
+        const id = cleanText(input.id, 80);
+        if (!id) return fail("معرّف المنطقة مطلوب");
+        await db(`city_food_delivery_areas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(record) });
+      }
+      return reply({ ok: true });
+    }
+    if (route === "admin/delivery-areas" && method === "DELETE") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف المنطقة مطلوب");
+      await db(`city_food_delivery_areas?id=eq.${id}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
+    if (route === "admin/settings" && method === "GET") {
+      const rows = await db("city_food_settings?select=key,value");
+      const config = Object.fromEntries((rows || []).map((r: any) => [r.key, r.value]));
+      const defaults = ["order_placed", "order_confirmed", "order_rejected", "order_preparing", "order_out_for_delivery", "order_delivered"];
+      const prefs = config.notification_preferences || {};
+      const notifications = defaults.map((event_key) => ({ event_key, customer_enabled: prefs[event_key]?.customer_enabled !== false, admin_enabled: prefs[event_key]?.admin_enabled !== false, channel_in_app: prefs[event_key]?.channel_in_app !== false }));
+      return reply({ settings: rows || [], notifications });
+    }
+    if (route === "admin/settings" && method === "PATCH") {
+      const input = await body(req);
+      for (const [key, value] of Object.entries(input)) {
+        await db("city_food_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key, value }]) });
+      }
+      return reply({ ok: true });
+    }
+    if (route === "admin/notifications" && method === "GET") return reply({ notifications: await db("city_food_notifications?select=*&order=created_at.desc&limit=100"), settings: await settings() });
+    if (route === "admin/notifications" && method === "PATCH") {
+      const input = await body(req);
+      const eventKey = cleanText(input.eventKey, 100);
+      const field = ["customer_enabled", "admin_enabled", "channel_in_app"].find((x) => Object.prototype.hasOwnProperty.call(input, x));
+      if (!eventKey || !field || typeof input[field] !== "boolean") return fail("إعداد الإشعار غير صالح");
+      const current = await settings();
+      const prefs = current.notification_preferences && typeof current.notification_preferences === "object" ? current.notification_preferences : {};
+      prefs[eventKey] = { ...(prefs[eventKey] || {}), [field]: input[field] };
+      await db("city_food_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "notification_preferences", value: prefs }]) });
+      return reply({ ok: true });
+    }
+    if (route === "admin/notification-read" && method === "PATCH") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف الإشعار مطلوب");
+      await db(`city_food_notifications?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ is_read: true }) });
+      return reply({ ok: true });
+    }
+    return fail("المسار غير مدعوم", 404);
+  } catch (error) {
+    console.error("city-food-api", error);
+    return fail("تعذر إكمال العملية حالياً", 500);
+  }
+});

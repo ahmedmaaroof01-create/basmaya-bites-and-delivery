@@ -7,15 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { COMPLEXES } from "@/lib/menu-data";
-import { cartTotals, formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import { cartTotals, formatIQD } from "@/lib/pricing";
 import { actions, useStore, type Address } from "@/lib/store";
+import { createOrder, saveTrackingCredentials } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { title: "السلة وإتمام الطلب | مطعمكم بسماية" },
       { name: "description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
-      { property: "og:title", content: "السلة وإتمام الطلب | ستي فود بسماية" },
+      { property: "og:title", content: "السلة وإتمام الطلب | مطعمكم بسماية" },
       { property: "og:description", content: "راجع طلبك وأدخل عنوانك في بسماية لإتمام الطلب." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -30,7 +31,11 @@ function CartPage() {
   const cart = useStore((s) => s.cart);
   const navigate = useNavigate();
   const [addr, setAddr] = useState<Address>(empty);
-  const { subtotal, delivery, total } = cartTotals(cart);
+  const deliveryFee = useStore((s) => s.deliveryFee);
+  const freeDeliveryThreshold = useStore((s) => s.freeDeliveryThreshold);
+  const deliveryAreaId = useStore((s) => s.deliveryAreaId);
+  const trialMode = useStore((s) => s.trialMode);
+  const { subtotal, delivery, total } = cartTotals(cart, deliveryFee, freeDeliveryThreshold);
   const up = (k: keyof Address) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setAddr({ ...addr, [k]: e.target.value });
 
   if (cart.length === 0)
@@ -43,20 +48,38 @@ function CartPage() {
       </div>
     );
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^07\d{9}$/.test(addr.phone.replace(/\s/g, ""))) {
       toast.error("رقم الهاتف يجب أن يبدأ بـ 07 ويتكون من 11 رقماً");
       return;
     }
-    const id = actions.placeOrder({ lines: cart, subtotal, delivery, total, address: { ...addr, phone: addr.phone.replace(/\s/g, "") } });
-    toast.success("تم إرسال طلبك!");
-    void navigate({ to: "/track/$orderId", params: { orderId: id } });
+    try {
+      if (!deliveryAreaId) throw new Error("منطقة التوصيل غير مهيأة حالياً");
+      const created = await createOrder({
+        customerName: addr.name,
+        customerPhone: addr.phone.replace(/\s/g, ""),
+        complex: addr.complex,
+        block: addr.block,
+        building: addr.building,
+        apartment: addr.apartment,
+        notes: addr.notes,
+        lines: cart,
+        deliveryAreaId,
+      });
+      saveTrackingCredentials(created.orderNumber, created.trackingToken);
+      actions.clearCart();
+      toast.success("تم تسجيل طلبك في النظام");
+      void navigate({ to: "/track/$orderId", params: { orderId: String(created.orderNumber) } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر إرسال الطلب");
+    }
   }
 
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_380px]">
       <form id="checkout" onSubmit={submit} className="space-y-6">
+        {trialMode && <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">تنبيه: هذا النظام في وضع التجربة؛ الطلب سيُسجّل كطلب اختباري.</p>}
         <section className="rounded-2xl border bg-card p-5">
           <h1 className="mb-4 text-xl font-bold">سلة الطلب</h1>
           <ul className="divide-y">
@@ -105,7 +128,8 @@ function CartPage() {
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{formatIQD(subtotal)}</dd></div>
           <div className="flex justify-between"><dt>رسوم التوصيل</dt><dd>{delivery === 0 ? "مجاني" : formatIQD(delivery)}</dd></div>
-          {delivery > 0 && <p className="text-xs text-muted-foreground">أضف {formatIQD(FREE_DELIVERY_THRESHOLD - subtotal)} للحصول على توصيل مجاني</p>}
+          {delivery > 0 && <p className="text-xs text-muted-foreground">أضف {formatIQD(Math.max(0, freeDeliveryThreshold - subtotal))} للحصول على توصيل مجاني</p>}
+          
           <div className="flex justify-between border-t pt-3 text-lg font-extrabold"><dt>الإجمالي</dt><dd className="text-primary">{formatIQD(total)}</dd></div>
         </dl>
         <p className="mt-3 text-xs text-muted-foreground">الدفع نقداً عند الاستلام</p>

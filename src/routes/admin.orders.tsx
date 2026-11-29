@@ -1,79 +1,105 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AdminGate } from "@/components/AdminGate";
 import { AdminNav } from "@/components/AdminNav";
 import { Button } from "@/components/ui/button";
 import { formatIQD } from "@/lib/pricing";
-import { actions, STATUS_FLOW, STATUS_LABELS, useStore, type OrderStatus } from "@/lib/store";
+import { adminRequest, getAdminAccessToken } from "@/lib/supabase-api";
+import { STATUS_LABELS, type OrderStatus } from "@/lib/store";
+
+type AdminOrder = {
+  id: string; order_number: number; created_at: string; status: OrderStatus;
+  customer_name: string; customer_phone: string; address_text: string;
+  building_letter?: string; building_number?: string; apartment_number?: string;
+  customer_note?: string; admin_note?: string; total: number; subtotal: number;
+  delivery_fee: number; payment_method?: string;
+  order_items: { product_name_ar: string; quantity: number; line_total_iqd: number }[];
+};
+const statuses: OrderStatus[] = ["pending", "confirmed", "modified", "preparing", "out_for_delivery", "delivered", "rejected", "cancelled"];
 
 export const Route = createFileRoute("/admin/orders")({
-  head: () => ({
-    meta: [
-      { title: "الطلبات الواردة | ستي فود" },
-      { name: "description", content: "إدارة الطلبات الواردة وتحديث حالاتها." },
-      { property: "og:title", content: "الطلبات الواردة | ستي فود" },
-      { property: "og:description", content: "إدارة الطلبات الواردة وتحديث حالاتها." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: AdminOrders,
+  head: () => ({ meta: [
+    { title: "الطلبات الواردة | مطعمكم" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  component: () => <AdminGate><AdminOrders /></AdminGate>,
 });
 
-const filters: (OrderStatus | "all")[] = ["all", ...STATUS_FLOW, "cancelled"];
-
 function AdminOrders() {
-  const orders = useStore((s) => s.orders);
+  const token = getAdminAccessToken();
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
-  const shown = orders.filter((o) => filter === "all" || o.status === filter);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  async function load() {
+    setLoading(true); setError("");
+    try {
+      const result = await adminRequest<{ orders: AdminOrder[] }>("admin/orders", "GET", undefined, token);
+      setOrders(result.orders || []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذر تحميل الطلبات");
+    } finally { setLoading(false); }
+  }
+  useEffect(() => { void load(); }, []);
+
+  async function updateStatus(order: AdminOrder, status: OrderStatus) {
+    setBusyId(order.id); setError("");
+    try {
+      await adminRequest("admin/orders", "PATCH", { id: order.id, status, note: "تم تحديث الحالة من لوحة الإدارة" }, token);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذر تحديث الطلب");
+    } finally { setBusyId(""); }
+  }
+  const shown = orders.filter((order) => filter === "all" || order.status === filter);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-bold">لوحة الإدارة</h1>
+      <h1 className="mb-4 text-2xl font-bold">إدارة الطلبات</h1>
       <AdminNav />
       <div className="mb-4 flex gap-2 overflow-x-auto">
-        {filters.map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${filter === f ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
-            {f === "all" ? "الكل" : STATUS_LABELS[f]} ({f === "all" ? orders.length : orders.filter((o) => o.status === f).length})
+        {(["all", ...statuses] as const).map((status) => (
+          <button key={status} onClick={() => setFilter(status)} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${filter === status ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+            {status === "all" ? "الكل" : STATUS_LABELS[status]}
           </button>
         ))}
       </div>
-      {shown.length === 0 ? <p className="rounded-2xl border bg-card p-10 text-center text-muted-foreground">لا توجد طلبات. جرّب إرسال طلب من صفحة القائمة.</p> : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {shown.map((o) => {
-            const idx = STATUS_FLOW.indexOf(o.status);
-            const next = idx >= 0 && idx < STATUS_FLOW.length - 1 ? STATUS_FLOW[idx + 1] : undefined;
-            return (
-              <article key={o.id} className="rounded-2xl border bg-card p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Link to="/track/$orderId" params={{ orderId: o.id }} className="font-extrabold hover:text-primary" dir="ltr">{o.id}</Link>
-                    <div className="text-xs text-muted-foreground">{new Date(o.createdAt).toLocaleString("ar-IQ")}</div>
-                  </div>
-                  <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold">{STATUS_LABELS[o.status]}</span>
-                </div>
-                <ul className="mt-3 text-sm">
-                  {o.lines.map((l) => <li key={l.key}>{l.quantity}× {l.name}{l.sizeLabel && ` (${l.sizeLabel})`}{l.addonLabels.length > 0 && ` + ${l.addonLabels.join("، ")}`}</li>)}
-                </ul>
-                <div className="mt-3 rounded-lg bg-muted p-3 text-sm">
-                  <div className="font-semibold">{o.address.name} · <a href={`tel:${o.address.phone}`} dir="ltr" className="text-primary">{o.address.phone}</a></div>
-                  <div>{o.address.complex} · بلوك {o.address.block} · عمارة {o.address.building} · شقة {o.address.apartment}</div>
-                  {o.address.notes && <div className="text-muted-foreground">ملاحظة: {o.address.notes}</div>}
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-primary">{formatIQD(o.total)}</span>
-                  <div className="flex gap-2">
-                    {o.status !== "delivered" && o.status !== "cancelled" && (
-                      <Button size="sm" variant="outline" onClick={() => actions.setStatus(o.id, "cancelled")}>إلغاء</Button>
-                    )}
-                    {next && <Button size="sm" onClick={() => actions.setStatus(o.id, next)}>نقل إلى: {STATUS_LABELS[next]}</Button>}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+      {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {loading ? <p className="py-10 text-center text-muted-foreground">جارٍ تحميل الطلبات…</p> : shown.length === 0 ? (
+        <p className="rounded-2xl border bg-card p-10 text-center text-muted-foreground">لا توجد طلبات في هذا التصنيف.</p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {shown.map((order) => (
+            <article key={order.id} className="rounded-2xl border bg-card p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div><div className="text-xs text-muted-foreground">طلب رقم</div><h2 className="text-xl font-extrabold" dir="ltr">#{order.order_number}</h2><div className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString("ar-IQ")}</div></div>
+                <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold">{STATUS_LABELS[order.status] || order.status}</span>
+              </div>
+              <div className="mt-4 rounded-xl bg-muted p-3 text-sm">
+                <div className="font-bold">{order.customer_name} · <a href={`tel:${order.customer_phone}`} dir="ltr" className="text-primary">{order.customer_phone}</a></div>
+                <div className="mt-1">{order.address_text}</div>
+                {(order.building_letter || order.building_number || order.apartment_number) && <div>عمارة {order.building_letter} {order.building_number} · شقة {order.apartment_number}</div>}
+                {order.customer_note && <div className="mt-1">ملاحظة العميل: {order.customer_note}</div>}
+              </div>
+              <ul className="mt-4 space-y-1 text-sm">
+                {(order.order_items || []).map((item, index) => <li key={index} className="flex justify-between gap-2"><span>{item.quantity}× {item.product_name_ar}</span><span>{formatIQD(Number(item.line_total_iqd))}</span></li>)}
+              </ul>
+              <div className="mt-4 flex justify-between border-t pt-3 text-sm"><span>المجموع الفرعي</span><span>{formatIQD(Number(order.subtotal))}</span></div>
+              <div className="flex justify-between text-sm"><span>التوصيل</span><span>{formatIQD(Number(order.delivery_fee))}</span></div>
+              <div className="mt-1 flex justify-between text-lg font-extrabold"><span>الإجمالي</span><span className="text-primary">{formatIQD(Number(order.total))}</span></div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <label htmlFor={`status-${order.id}`} className="text-sm font-semibold">تحديث الحالة</label>
+                <select id={`status-${order.id}`} value={order.status} disabled={busyId === order.id} onChange={(event) => void updateStatus(order, event.target.value as OrderStatus)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm">
+                  {statuses.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+                </select>
+              </div>
+            </article>
+          ))}
         </div>
       )}
+      <Button variant="outline" className="mt-5" onClick={() => void load()} disabled={loading}>تحديث القائمة</Button>
     </div>
   );
 }

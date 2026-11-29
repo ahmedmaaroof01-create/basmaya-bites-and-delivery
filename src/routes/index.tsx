@@ -2,17 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Clock, MapPin, Truck } from "lucide-react";
 import heroImg from "@/assets/hero-food.jpg";
-import { categories, type MenuItem } from "@/lib/menu-data";
-import { formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
+import type { MenuItem } from "@/lib/menu-data";
+import { formatIQD } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { ItemDialog } from "@/components/ItemDialog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ستي فود بسماية | قائمة الطعام" },
+      { title: "مطعمكم بسماية | قائمة الطعام" },
       { name: "description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
-      { property: "og:title", content: "ستي فود بسماية | قائمة الطعام" },
+      { property: "og:title", content: "مطعمكم بسماية | قائمة الطعام" },
       { property: "og:description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -23,22 +23,27 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const menu = useStore((s) => s.menu);
+  const categories = useStore((s) => s.categories);
+  const catalogStatus = useStore((s) => s.catalogStatus);
+  const catalogError = useStore((s) => s.catalogError);
+  const trialMode = useStore((s) => s.trialMode);
   const [cat, setCat] = useState<string>("all");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
 
   return (
     <div>
+      {trialMode && <div role="status" className="border-b border-amber-500/40 bg-amber-500/10 px-4 py-2 text-center text-xs font-semibold text-amber-800 dark:text-amber-200">وضع تجريبي: الطلبات الحالية للاختبار وليست استقبالاً تشغيلياً نهائياً.</div>}
       <section className="relative isolate overflow-hidden">
-        <img src={heroImg} alt="أطباق ستي فود" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={heroImg} alt="أطباق مطعمكم" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
         <div className="mx-auto max-w-6xl px-4 pb-10 pt-24 text-primary-foreground sm:pt-36">
           <h1 className="text-4xl font-extrabold sm:text-6xl">طعم المدينة،<br />لباب بيتك في بسماية</h1>
-          <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من ستي فود ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
+          <p className="mt-3 max-w-lg text-lg opacity-90">اطلب من مطعمكم ووجبتك توصلك ساخنة لأي مجمع داخل المدينة.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
-            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> توصيل مجاني فوق {formatIQD(FREE_DELIVERY_THRESHOLD)}</span>
+            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> توصيل مجاني فوق {formatIQD(freeDeliveryThreshold)}</span>
           </div>
         </div>
       </section>
@@ -54,11 +59,13 @@ function Index() {
         </div>
       </div>
 
+      {catalogStatus === "loading" && <p className="mx-auto max-w-6xl px-4 py-10 text-center text-muted-foreground">جارٍ تحميل قائمة مطعمكم…</p>}
+      {catalogStatus === "error" && <p role="alert" className="mx-auto max-w-6xl px-4 py-10 text-center text-destructive">{catalogError}</p>}
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item) => (
           <button key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
             className="group flex items-stretch gap-4 rounded-2xl border bg-card p-4 text-right shadow-xs transition hover:shadow-md disabled:opacity-50">
-            <div className="grid size-24 shrink-0 place-items-center rounded-xl bg-secondary text-5xl transition group-hover:scale-105">{item.emoji}</div>
+            <div className="size-24 shrink-0 overflow-hidden rounded-xl bg-secondary transition group-hover:scale-[1.02]">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">لا توجد صورة</div>}</div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2">
                 <h3 className="truncate font-bold">{item.name}</h3>
