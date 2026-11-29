@@ -8,9 +8,9 @@ import { actions, STATUS_FLOW, STATUS_LABELS, useStore, type OrderStatus } from 
 export const Route = createFileRoute("/admin/orders")({
   head: () => ({
     meta: [
-      { title: "الطلبات الواردة | ستي فود" },
+      { title: "الطلبات الواردة | مطعمكم" },
       { name: "description", content: "إدارة الطلبات الواردة وتحديث حالاتها." },
-      { property: "og:title", content: "الطلبات الواردة | ستي فود" },
+      { property: "og:title", content: "الطلبات الواردة | مطعمكم" },
       { property: "og:description", content: "إدارة الطلبات الواردة وتحديث حالاتها." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
