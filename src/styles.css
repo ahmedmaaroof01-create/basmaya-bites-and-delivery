@@ -122,3 +122,58 @@
     color: var(--color-foreground);
   }
 }
+
+
+/* Storefront layout tuned to the supplied ordering-flow reference */
+.storefront-hero{
+  height:clamp(190px,22vw,270px);
+  min-height:190px;
+  border-radius:0 0 16px 16px;
+}
+.storefront-hero__content{
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding-top:18px!important;
+  padding-bottom:18px!important;
+}
+.storefront-hero__content h1{
+  font-size:clamp(25px,3.2vw,42px);
+  line-height:1.22;
+  max-width:680px;
+}
+.storefront-hero__content p{font-size:clamp(11px,1.2vw,15px);margin-top:8px;max-width:520px}
+.storefront-hero__content>div{margin-top:12px;gap:7px}
+.storefront-hero__content>div>span{font-size:10px;padding:5px 9px}
+.storefront-product{
+  min-height:108px;
+  gap:10px;
+  padding:9px;
+  border-radius:12px;
+  box-shadow:none;
+}
+.storefront-product>div:first-child{
+  width:82px;
+  height:82px;
+  flex:none;
+  border-radius:9px;
+  font-size:36px;
+}
+.storefront-product h3{font-size:13px;line-height:1.45}
+.storefront-product p{font-size:10px;line-height:1.5;margin-top:3px}
+.storefront-product>div:last-child>div:last-child{padding-top:5px}
+.storefront-product>div:last-child>div:last-child span{font-size:11px}
+@media(max-width:640px){
+  .storefront-hero{height:185px;min-height:185px}
+  .storefront-hero__content{padding-inline:16px!important}
+  .storefront-hero__content h1{font-size:25px}
+  .storefront-hero__content p{font-size:10px;max-width:300px}
+  .storefront-hero__content>div{margin-top:9px}
+  .storefront-hero__content>div>span{font-size:9px;padding:4px 7px}
+  .storefront-product{min-height:86px;padding:7px;gap:7px;border-radius:9px}
+  .storefront-product>div:first-child{width:62px;height:68px;font-size:29px}
+  .storefront-product h3{font-size:10px}
+  .storefront-product p{font-size:9px}
+  .storefront-product>div:last-child>div:last-child span{font-size:9px}
+}
