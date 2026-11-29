@@ -8,10 +8,10 @@ import { STATUS_LABELS, useStore } from "@/lib/store";
 export const Route = createFileRoute("/track/")({
   head: () => ({
     meta: [
-      { title: "تتبع الطلب | ستي فود بسماية" },
-      { name: "description", content: "تابع حالة طلبك من ستي فود خطوة بخطوة." },
-      { property: "og:title", content: "تتبع الطلب | ستي فود بسماية" },
-      { property: "og:description", content: "تابع حالة طلبك من ستي فود خطوة بخطوة." },
+      { title: "تتبع الطلب | مطعمكم بسماية" },
+      { name: "description", content: "تابع حالة طلبك من مطعمكم خطوة بخطوة." },
+      { property: "og:title", content: "تتبع الطلب | مطعمكم بسماية" },
+      { property: "og:description", content: "تابع حالة طلبك من مطعمكم خطوة بخطوة." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
