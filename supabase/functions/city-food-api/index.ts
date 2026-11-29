@@ -43,10 +43,6 @@ function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
-function safePhone(value: string) {
-  const s = String(value || "").replace(/\s/g, "");
-  return s.length > 6 ? s.slice(0, 4) + "••••" + s.slice(-2) : "••••••";
-}
 function cleanText(value: unknown, max = 200) {
   return String(value ?? "").trim().slice(0, max);
 }
@@ -68,7 +64,7 @@ const OWNER_ADMIN_EMAIL = (Deno.env.get("OWNER_ADMIN_EMAIL") || "ahmed.maaroof01
 
 async function authenticatedUser(req: Request) {
   const header = req.headers.get("authorization") || "";
-  const token = header.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = header.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token || !ANON_KEY) return null;
   const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` },
