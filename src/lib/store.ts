@@ -29,11 +29,13 @@ type State = {
   deliveryFee: number;
   catalogStatus: "loading" | "ready" | "error";
   catalogError: string;
+  trialMode: boolean;
+  syntheticDataOnly: boolean;
 };
 const CART_KEY = "mat3amkom-cart-v2";
 const initial: State = {
   menu: [], categories: [], cart: [], deliveryAreaId: "", deliveryFee: 1000,
-  catalogStatus: "loading", catalogError: "",
+  catalogStatus: "loading", catalogError: "", trialMode: true, syntheticDataOnly: true,
 };
 let state: State = initial;
 let loaded = false;
@@ -77,7 +79,7 @@ export const actions = {
   async loadCatalog() {
     if (catalogPromise) return catalogPromise;
     catalogPromise = loadStorefront().then((data) => {
-      publish({ menu: data.menu, categories: data.categories, deliveryAreaId: data.deliveryAreaId, deliveryFee: data.deliveryFee, catalogStatus: "ready", catalogError: "" });
+      publish({ menu: data.menu, categories: data.categories, deliveryAreaId: data.deliveryAreaId, deliveryFee: data.deliveryFee, trialMode: data.trialMode, syntheticDataOnly: data.syntheticDataOnly, catalogStatus: "ready", catalogError: "" });
     }).catch((error: unknown) => {
       publish({ catalogStatus: "error", catalogError: error instanceof Error ? error.message : "تعذر تحميل القائمة" });
     }).finally(() => { catalogPromise = null; });
