@@ -8,7 +8,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="flex min-w-0 items-center gap-2">
-          <img src="/favicon.svg" alt="" width={36} height={36} className="shrink-0 rounded-lg" />
+          <img src="/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg object-contain" />
           <div className="min-w-0 leading-tight">
             <div className="truncate text-lg font-extrabold text-primary">مطعمكم</div>
             <div className="truncate text-xs text-muted-foreground">مطاعمكم في بسماية</div>
