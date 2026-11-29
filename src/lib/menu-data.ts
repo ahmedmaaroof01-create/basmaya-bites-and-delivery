@@ -10,6 +10,7 @@ export type MenuItem = {
   emoji: string;
   available: boolean;
   popular?: boolean;
+  imageUrl?: string;
   sizes: SizeOption[];
   addons: AddonOption[];
 };
