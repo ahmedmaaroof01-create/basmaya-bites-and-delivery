@@ -77,3 +77,6 @@
 - لا دمج ولا نشر إنتاجي قبل نجاح build ومراجعة تجربة الطلب والإدارة.
 
 **هذه الوثيقة تسجل الحالة الفعلية، ولا تعني اكتمال الإطلاق.**
+
+- تم تسجيل SQL الذي طُبق على ATHAR في `supabase/migrations/20261129225000_city_food_public_views_security_invoker.sql`.
+- حذف ملف Lovable telemetry غير المستخدم بعد إزالة استدعائه من Root Error Boundary.
