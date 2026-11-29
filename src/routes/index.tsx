@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Clock, MapPin, Truck } from "lucide-react";
 import heroImg from "@/assets/hero-food.jpg";
 import type { MenuItem } from "@/lib/menu-data";
-import { formatIQD } from "@/lib/pricing";
+import { formatIQD, FREE_DELIVERY_THRESHOLD } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { ItemDialog } from "@/components/ItemDialog";
 
@@ -42,7 +42,7 @@ function Index() {
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
-            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> التوصيل {formatIQD(deliveryFee)}</span>
+            <span className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground"><Truck className="size-4" /> توصيل مجاني فوق {formatIQD(FREE_DELIVERY_THRESHOLD)}</span>
           </div>
         </div>
       </section>
