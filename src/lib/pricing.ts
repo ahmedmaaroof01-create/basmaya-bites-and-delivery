@@ -1,6 +1,7 @@
 import type { MenuItem } from "./menu-data";
 
 export const DELIVERY_FEE = 1000;
+export const FREE_DELIVERY_THRESHOLD = 30000;
 export type CartLine = {
   key: string;
   itemId: string;
@@ -18,7 +19,7 @@ export function unitPrice(item: MenuItem, sizeId: string | undefined, addonIds: 
 }
 export function cartTotals(lines: CartLine[], deliveryFee = DELIVERY_FEE) {
   const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
-  const delivery = subtotal === 0 ? 0 : deliveryFee;
+  const delivery = subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : deliveryFee;
   return { subtotal, delivery, total: subtotal + delivery };
 }
 export function formatIQD(value: number): string {
