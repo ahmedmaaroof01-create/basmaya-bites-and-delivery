@@ -48,13 +48,30 @@ function CartPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^07\d{9}$/.test(addr.phone.replace(/\s/g, ""))) {
+    if (!/^07\\d{9}$/.test(addr.phone.replace(/\\s/g, ""))) {
       toast.error("رقم الهاتف يجب أن يبدأ بـ 07 ويتكون من 11 رقماً");
       return;
     }
-    const id = actions.placeOrder({ lines: cart, subtotal, delivery, total, address: { ...addr, phone: addr.phone.replace(/\s/g, "") } });
-    toast.success("تم إرسال طلبك!");
-    void navigate({ to: "/track/$orderId", params: { orderId: id } });
+    try {
+      if (!deliveryAreaId) throw new Error("منطقة التوصيل غير مهيأة حالياً");
+      const created = await createOrder({
+        customerName: addr.name,
+        customerPhone: addr.phone.replace(/\\s/g, ""),
+        complex: addr.complex,
+        block: addr.block,
+        building: addr.building,
+        apartment: addr.apartment,
+        notes: addr.notes,
+        lines: cart,
+        deliveryAreaId,
+      });
+      saveTrackingCredentials(created.orderNumber, created.trackingToken);
+      actions.clearCart();
+      toast.success("تم تسجيل طلبك في النظام");
+      void navigate({ to: "/track/$orderId", params: { orderId: String(created.orderNumber) } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر إرسال الطلب");
+    }
   }
 
   return (
