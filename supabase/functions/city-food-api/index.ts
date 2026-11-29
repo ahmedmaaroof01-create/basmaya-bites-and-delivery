@@ -8,6 +8,7 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
 };
 
 function reply(data: unknown, status = 200) {
@@ -63,7 +64,7 @@ async function getProducts(ids: string[]) {
 
 
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-const OWNER_ADMIN_EMAIL = "ahmed.maaroof01@gmail.com";
+const OWNER_ADMIN_EMAIL = (Deno.env.get("OWNER_ADMIN_EMAIL") || "ahmed.maaroof01@gmail.com").trim().toLowerCase();
 
 async function authenticatedUser(req: Request) {
   const header = req.headers.get("authorization") || "";
@@ -95,7 +96,7 @@ Deno.serve(async (req: Request) => {
       if (!(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
     }
     if (route === "health" && method === "GET") {
-      return reply({ ok: true, project: "CITY FOOD" });
+      return reply({ ok: true, project: "MAT3AMKOM" });
     }
     if (route === "admin/bootstrap" && method === "POST") {
       const user = await authenticatedUser(req);
