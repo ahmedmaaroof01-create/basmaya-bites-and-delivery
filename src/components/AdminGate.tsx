@@ -7,6 +7,7 @@ import {
 } from "@/lib/supabase-api";
 
 const OWNER_EMAIL = "ahmed.maaroof01@gmail.com";
+const TEMP_ADMIN_OPEN = import.meta.env.VITE_TEMP_ADMIN_OPEN === "true";
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState("");
@@ -17,6 +18,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (TEMP_ADMIN_OPEN) return;
     const existing = getAdminAccessToken();
     if (!existing) return;
     let active = true;
@@ -52,7 +54,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
     } finally { setBusy(false); }
   }
 
-  if (accessToken) return <>{children}</>;
+  if (TEMP_ADMIN_OPEN || accessToken) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
