@@ -10,8 +10,8 @@ export function SiteHeader() {
         <Link to="/" className="flex min-w-0 items-center gap-2">
           <img src="/favicon.svg" alt="" width={36} height={36} className="shrink-0 rounded-lg" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-lg font-extrabold text-primary">ستي فود</div>
-            <div className="truncate text-xs text-muted-foreground">بسماية</div>
+            <div className="truncate text-lg font-extrabold text-primary">مطعمكم</div>
+            <div className="truncate text-xs text-muted-foreground">مطاعمكم في بسماية</div>
           </div>
         </Link>
         <nav className="flex items-center gap-1 text-sm font-semibold">
