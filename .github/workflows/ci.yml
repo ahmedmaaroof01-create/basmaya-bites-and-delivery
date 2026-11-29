@@ -25,3 +25,11 @@ jobs:
         run: bun run test
       - name: Production build
         run: bun run build
+
+      - name: Supabase Edge Function health check
+        env:
+          SUPABASE_URL: https://lckumqvlxnvbatigoxww.supabase.co
+        run: |
+          response="$(curl --retry 3 --retry-all-errors --fail --silent --show-error "$SUPABASE_URL/functions/v1/city-food-api/health")"
+          echo "$response"
+          echo "$response" | grep -Eq '"ok"[[:space:]]*:[[:space:]]*true'
