@@ -133,3 +133,20 @@ export async function bootstrapAdmin(accessToken: string) {
 export async function adminRequest<T>(route: string, method: string, body: unknown, accessToken: string) {
   return functionRequest<T>(route, method, body, accessToken);
 }
+
+const TRACKING_KEY = "mat3amkom-tracking-v1";
+export function saveTrackingCredentials(orderNumber: number, trackingToken: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = JSON.parse(window.localStorage.getItem(TRACKING_KEY) || "{}");
+    current[String(orderNumber)] = trackingToken;
+    window.localStorage.setItem(TRACKING_KEY, JSON.stringify(current));
+  } catch { /* storage unavailable */ }
+}
+export function getTrackingToken(orderNumber: string | number): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const current = JSON.parse(window.localStorage.getItem(TRACKING_KEY) || "{}");
+    return String(current[String(orderNumber)] || "");
+  } catch { return ""; }
+}
