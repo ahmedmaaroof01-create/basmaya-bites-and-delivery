@@ -19,7 +19,7 @@ function TrackList() {
   const navigate = useNavigate();
   function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^\\d+$/.test(orderNumber.trim()) || token.trim().length < 20) return;
+    if (!/^\d+$/.test(orderNumber.trim()) || token.trim().length < 20) return;
     saveTrackingCredentials(Number(orderNumber.trim()), token.trim());
     void navigate({ to: "/track/$orderId", params: { orderId: orderNumber.trim() } });
   }
