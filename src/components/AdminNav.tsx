@@ -9,6 +9,7 @@ export function AdminNav() {
       <a href="/admin#categories" className={cls}>الأقسام</a>
       <a href="/admin#delivery-areas" className={cls}>التوصيل</a>
       <a href="/admin#finance" className={cls}>المالية</a>
+      <a href="/admin#notifications" className={cls}>الإشعارات</a>
     </div>
   );
 }
