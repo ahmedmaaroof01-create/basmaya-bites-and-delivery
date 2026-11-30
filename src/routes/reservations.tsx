@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Clock3, Users, Utensils, QrCode, RefreshCw, LogOut } from "lucide-react";
+import { CalendarDays, Utensils, QrCode, RefreshCw, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
