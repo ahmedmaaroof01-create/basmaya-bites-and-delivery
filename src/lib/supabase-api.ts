@@ -180,3 +180,47 @@ export function getAdminAccessToken() {
 export function clearAdminAccessToken() {
   if (typeof window !== "undefined") window.localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
+
+export type ReservationItemInput = { productId: string; quantity: number; size?: "regular" | "large" };
+export type ReservationRecord = {
+  id: string; reservation_number: number; status: string; starts_at: string; ends_at: string;
+  party_size: number; customer_name: string; customer_phone: string; preorder_subtotal: number;
+  notes?: string | null; table_id?: string | null; qrPayload?: string | null;
+  items?: { id: string; product_id: string | null; product_name: string; unit_price: number; quantity: number; line_total: number; selected_options: unknown[] }[];
+};
+export async function requestCustomerOtp(phone: string) {
+  const normalized = phone.replace(/\s/g, "");
+  const { error } = await supabase.auth.signInWithOtp({ phone: normalized, options: { channel: "sms" } });
+  if (error) throw new Error(error.message);
+}
+export async function verifyCustomerOtp(phone: string, token: string) {
+  const normalized = phone.replace(/\s/g, "");
+  const { data, error } = await supabase.auth.verifyOtp({ phone: normalized, token: token.trim(), type: "sms" });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function createReservation(input: { customerName: string; partySize: number; startsAt: string; durationMinutes?: number; notes?: string; items: ReservationItemInput[] }) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
+  return functionRequest<{ ok: true; reservation: ReservationRecord }>("reservations", "POST", input, data.session.access_token);
+}
+export async function loadCustomerReservations() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
+  return functionRequest<{ reservations: ReservationRecord[] }>("reservations", "GET", undefined, data.session.access_token);
+}
+export async function loadAdminReservations(accessToken: string) {
+  return adminRequest<{ reservations: ReservationRecord[] }>("admin/reservations", "GET", undefined, accessToken);
+}
+export async function updateAdminReservation(accessToken: string, input: { id: string; status?: string; tableId?: string | null; note?: string }) {
+  return adminRequest<{ ok: boolean; qrPayload?: string | null }>("admin/reservations", "PATCH", input, accessToken);
+}
+export async function adminCheckInReservation(accessToken: string, qrPayload: string) {
+  return adminRequest<{ ok: boolean; checkedIn: boolean; reservationId: string }>("admin/reservation-check-in", "POST", { qrPayload }, accessToken);
+}
+export async function loadAdminTables(accessToken: string) {
+  return adminRequest<{ tables: { id: string; table_code: string; display_name: string; capacity: number; area_name?: string; is_active: boolean; sort_order: number }[] }>("admin/tables", "GET", undefined, accessToken);
+}
+export async function saveAdminTable(accessToken: string, input: { id?: string; table_code: string; display_name: string; capacity: number; area_name?: string; is_active?: boolean; sort_order?: number }) {
+  return adminRequest<{ ok: boolean }>("admin/tables", input.id ? "PATCH" : "POST", input, accessToken);
+}
