@@ -10,7 +10,7 @@ export function SiteHeader() {
         <Link to="/" className="flex min-w-0 items-center gap-2">
           <img src="/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg object-contain" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-lg font-extrabold text-primary">ستي فود</div>
+            <div className="truncate text-lg font-extrabold text-primary">مطعمكم</div>
             <div className="truncate text-xs text-muted-foreground">مدينة بسماية</div>
           </div>
         </Link>
