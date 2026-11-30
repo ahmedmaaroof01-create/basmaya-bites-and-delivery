@@ -1,4 +1,4 @@
-import { authorizeAdmin } from "./access.ts";
+import { authorizeAdmin } from "./access.ts";\nimport QRCode from "npm:qrcode@1.5.4";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -139,7 +139,21 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, permissions: "admin" });
     }
 
-    if (route === "reservations" && method === "GET") {
+
+    if (route === "reservation-qr" && method === "GET") {
+      const user = await authenticatedUser(req);
+      if (!user?.id) return fail("سجّل الدخول لعرض رمز الحجز", 401);
+      const id = cleanText(url.searchParams.get("id"), 80);
+      if (!id) return fail("رقم الحجز مطلوب");
+      const rows = await db(`city_food_reservations?select=id,customer_id,status,ends_at,qr_token_hash,qr_used_at&id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      const reservation = rows[0];
+      if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash) return fail("رمز QR غير متاح لهذا الحجز", 404);
+      const payload = await reservationQrPayload(id, reservation.ends_at);
+      if (await sha256(payload) !== reservation.qr_token_hash) return fail("تعذر التحقق من رمز الحجز", 409);
+      const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 320, color: { dark: "#090A0C", light: "#FFFFFF" } });
+      return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "private, no-store" } });
+    }
+\n    if (route === "reservations" && method === "GET") {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض حجوزاتك", 401);
       const rows = await db(`city_food_reservations?select=*&customer_id=eq.${encodeURIComponent(user.id)}&order=starts_at.desc&limit=50`);
