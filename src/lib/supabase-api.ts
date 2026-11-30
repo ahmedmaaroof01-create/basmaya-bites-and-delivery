@@ -271,7 +271,7 @@ export type CustomerOrder = {
   city_food_order_status_events?: { previous_status: string | null; new_status: string; reason: string; created_at: string }[];
 };
 export async function loadMyOrders() {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session?.access_token) throw new Error("هوية العميل غير متاحة على هذا الجهاز");
-  return functionRequest<{ orders: CustomerOrder[] }>("my-orders", "GET", undefined, data.session.access_token);
+  const session = await ensureCustomerIdentity();
+  if (!session?.access_token) throw new Error("هوية العميل غير متاحة على هذا الجهاز");
+  return functionRequest<{ orders: CustomerOrder[] }>("my-orders", "GET", undefined, session.access_token);
 }
