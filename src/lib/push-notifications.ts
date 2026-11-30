@@ -24,6 +24,10 @@ async function saveSubscription(method: "POST" | "DELETE", subscription: PushSub
   if (!response.ok) throw new Error(result?.error || "تعذر تحديث اشتراك الإشعارات");
 }
 
+export function isPushConfigured() {
+  return Boolean(PUBLIC_VAPID_KEY?.trim());
+}
+
 export function isPushSupported() {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
