@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, CheckCircle2, Clock3, Plus, QrCode, RefreshCw, Users } from "lucide-react";
+import { Camera, CameraOff, CheckCircle2, Plus, QrCode, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { formatIQD } from "@/lib/pricing";\nimport { AdminGate } from "@/components/AdminGate";
 import { AdminNav } from "@/components/AdminNav";
