@@ -5,7 +5,7 @@ const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const VAPID_PUBLIC_KEY = Deno.env.get("WEB_PUSH_VAPID_PUBLIC_KEY") || "";
 const VAPID_PRIVATE_KEY = Deno.env.get("WEB_PUSH_VAPID_PRIVATE_KEY") || "";
-const VAPID_SUBJECT = Deno.env.get("WEB_PUSH_VAPID_SUBJECT") || "mailto:admin@example.com";
+const VAPID_SUBJECT = Deno.env.get("WEB_PUSH_VAPID_SUBJECT") || "";
 const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
 function reply(data: unknown, status = 200) {
@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
   if (!supplied || supplied !== SERVICE_KEY) return reply({ error: "Unauthorized" }, 401);
 
   // Push is deliberately a no-op until an operator configures VAPID secrets.
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return reply({ ok: true, sent: 0, skipped: "vapid_not_configured" });
+  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return reply({ ok: true, sent: 0, skipped: "vapid_not_configured" });
 
   try {
     const input = await req.json();
@@ -72,9 +72,10 @@ Deno.serve(async (req: Request) => {
     webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
     const title = eventKey === "order_placed" ? "مطعمكم | طلب جديد" : "مطعمكم | تحديث الطلب";
+    const statusLabels: Record<string, string> = { confirmed: "تم تأكيده", modified: "تم تعديله", preparing: "قيد التحضير", out_for_delivery: "خرج للتوصيل", delivered: "تم تسليمه", rejected: "تم رفضه", cancelled: "تم إلغاؤه" };
     const body = eventKey === "order_placed"
       ? `تم استلام طلب جديد رقم ${orderNumber}`
-      : `تم تحديث حالة طلبك رقم ${orderNumber}${status ? ` إلى ${status}` : ""}`;
+      : `تم تحديث حالة طلبك رقم ${orderNumber}${status && statusLabels[status] ? `: ${statusLabels[status]}` : ""}`;
     const payload = JSON.stringify({ title, body, url: "/" });
     let sent = 0;
     let expired = 0;
