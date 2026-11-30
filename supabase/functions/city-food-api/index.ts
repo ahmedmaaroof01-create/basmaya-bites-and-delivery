@@ -1,4 +1,5 @@
-import { authorizeAdmin } from "./access.ts";\nimport QRCode from "npm:qrcode@1.5.4";
+import { authorizeAdmin } from "./access.ts";
+import QRCode from "npm:qrcode@1.5.4";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -83,7 +84,8 @@ async function verifyReservationQr(payload: string) {
   if (!valid || Number(expiry) < Math.floor(Date.now() / 1000)) return null;
   return { id, expiry: Number(expiry) };
 }
-\nasync function getProducts(ids: string[]) {
+
+async function getProducts(ids: string[]) {
   const filter = ids.map((id) => `"${id}"`).join(",");
   return await db(`city_food_products?select=id,name_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,category_id&id=in.(${encodeURIComponent(filter)})`);
 }
@@ -153,14 +155,16 @@ Deno.serve(async (req: Request) => {
       const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 320, color: { dark: "#090A0C", light: "#FFFFFF" } });
       return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "private, no-store" } });
     }
-\n
+
+
     if (route === "my-orders" && method === "GET") {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض طلباتك", 401);
       const rows = await db(`city_food_orders?select=*,city_food_order_items(product_name,quantity,line_total,selected_options),city_food_order_status_events(previous_status,new_status,reason,created_at)&customer_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=100`);
       return reply({ orders: rows || [] });
     }
-\n    if (route === "reservations" && method === "GET") {
+
+    if (route === "reservations" && method === "GET") {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض حجوزاتك", 401);
       const rows = await db(`city_food_reservations?select=*&customer_id=eq.${encodeURIComponent(user.id)}&order=starts_at.desc&limit=50`);
@@ -178,7 +182,8 @@ Deno.serve(async (req: Request) => {
       if (!user?.id) return fail("يلزم تسجيل الدخول برقم الهاتف لإجراء الحجز", 401);
       const input = await body(req);
       const customerName = cleanText(input.customerName || user.user_metadata?.full_name, 100);
-      const rawPhone = cleanText(user.phone || input.customerPhone, 24).replace(/\s/g, "");\n      const customerPhone = rawPhone.startsWith("+964") ? "0" + rawPhone.slice(4) : rawPhone;
+      const rawPhone = cleanText(user.phone || input.customerPhone, 24).replace(/\s/g, "");
+      const customerPhone = rawPhone.startsWith("+964") ? "0" + rawPhone.slice(4) : rawPhone;
       const partySize = Math.floor(Number(input.partySize));
       const startsAt = new Date(input.startsAt);
       const duration = Math.max(60, Math.min(180, Math.floor(Number(input.durationMinutes) || 90)));
@@ -300,7 +305,8 @@ Deno.serve(async (req: Request) => {
       await db("city_food_reservation_events", { method: "POST", body: JSON.stringify([{ reservation_id: verified.id, previous_status: "confirmed", new_status: "checked_in", actor_user_id: actor?.id || null, note: "تم تأكيد حضور الزبون عبر QR" }]) });
       return reply({ ok: true, checkedIn: true, reservationId: verified.id });
     }
-\n    if (route === "storefront-config" && method === "GET") {
+
+    if (route === "storefront-config" && method === "GET") {
       const config = await settings();
       const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
       return reply({
