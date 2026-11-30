@@ -12,9 +12,9 @@ import { ItemDialog } from "@/components/ItemDialog";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ستي فود بسماية | قائمة الطعام" },
+      { title: "مطعمكم بسماية | قائمة الطعام" },
       { name: "description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
-      { property: "og:title", content: "ستي فود بسماية | قائمة الطعام" },
+      { property: "og:title", content: "مطعمكم بسماية | قائمة الطعام" },
       { property: "og:description", content: "شاورما، مشويات، برغر وبيتزا مع توصيل لجميع مجمعات مدينة بسماية." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,10 +38,10 @@ function Index() {
     <div>
       {trialMode && <div role="status" className="border-b border-primary/20 bg-primary/5 px-4 py-2 text-center text-xs font-semibold text-primary">وضع تجريبي: الطلبات الحالية للاختبار وليست استقبالاً تشغيلياً نهائياً.</div>}
       <section className="storefront-hero relative isolate overflow-hidden">
-        <img src={heroImg} alt="أطباق ستي فود" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+        <img src={heroImg} alt="أطباق مطعمكم" width={1600} height={912} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover" />
         <div className="absolute inset-0 -z-10" style={{ background: "var(--gradient-hero)" }} />
         <div className="storefront-hero__content mx-auto max-w-6xl px-4 pb-10 pt-24 text-foreground sm:pt-36">
-          <h1 className="storefront-title font-extrabold"><BlurText text="ستي فود بسماية" /></h1>
+          <h1 className="storefront-title font-extrabold"><BlurText text="مطعمكم بسماية" /></h1>
           <p className="mt-3 max-w-lg text-lg opacity-90">وجبتك المفضلة، لباب بيتك في بسماية.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
             <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
@@ -62,7 +62,7 @@ function Index() {
         </div>
       </div>
 
-      {catalogStatus === "loading" && <p className="mx-auto max-w-6xl px-4 py-10 text-center text-muted-foreground">جارٍ تحميل قائمة ستي فود…</p>}
+      {catalogStatus === "loading" && <p className="mx-auto max-w-6xl px-4 py-10 text-center text-muted-foreground">جارٍ تحميل قائمة مطعمكم…</p>}
       {catalogStatus === "error" && <p role="alert" className="mx-auto max-w-6xl px-4 py-10 text-center text-destructive">{catalogError}</p>}
       {catalogStatus === "ready" && shown.length === 0 && <p className="py-12 text-center text-muted-foreground">لا توجد وجبات متاحة حالياً.</p>}
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
