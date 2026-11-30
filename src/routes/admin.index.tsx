@@ -134,7 +134,7 @@ function AdminMenu() {
   async function saveCategory(event: React.FormEvent) {
     event.preventDefault(); setCategorySaving(true); setError("");
     try {
-      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
+      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim() || categoryDraft.name_ar.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
       await adminRequest("admin/categories", categoryDraft.id ? "PATCH" : "POST", categoryDraft.id ? { ...payload, id: categoryDraft.id } : payload, token);
       setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true });
       await load();
@@ -144,6 +144,10 @@ function AdminMenu() {
   function editCategory(category: Category) {
     setCategoryDraft({ id: category.id, name_ar: category.name_ar, slug: category.slug, icon_emoji: category.icon_emoji || "🍽️", sort_order: category.sort_order || 0, is_active: category.is_active !== false });
     document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" });
+  }
+  async function toggleCategory(category: Category, active: boolean) {
+    try { await adminRequest("admin/categories", "PATCH", { id: category.id, name_ar: category.name_ar, slug: category.slug, icon_emoji: category.icon_emoji || "🍽️", sort_order: category.sort_order || 0, is_active: active }, token); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر تحديث القسم"); }
   }
   async function deleteCategory(category: Category) {
     if (!window.confirm(`حذف القسم «${category.name_ar}»؟ يجب نقل منتجاته أولاً إن كانت مرتبطة به.`)) return;
@@ -220,7 +224,7 @@ function AdminMenu() {
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => <div key={category.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
             <div className="flex min-w-0 items-center gap-3"><span className="text-2xl">{category.icon_emoji || "🍽️"}</span><div className="min-w-0"><div className="truncate font-semibold">{category.name_ar}</div><div className="text-xs text-muted-foreground">{category.slug} · ترتيب {category.sort_order ?? 0}</div></div></div>
-            <div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label="تعديل القسم" onClick={() => editCategory(category)}><Pencil /></Button><Button type="button" size="icon" variant="ghost" aria-label="حذف القسم" onClick={() => void deleteCategory(category)}><Trash2 /></Button></div>
+            <div className="flex shrink-0 items-center gap-1"><Switch checked={category.is_active !== false} onCheckedChange={(value) => void toggleCategory(category, value)} aria-label={`تفعيل ${category.name_ar}`} /><Button type="button" size="icon" variant="ghost" aria-label="تعديل القسم" onClick={() => editCategory(category)}><Pencil /></Button><Button type="button" size="icon" variant="ghost" aria-label="حذف القسم" onClick={() => void deleteCategory(category)}><Trash2 /></Button></div>
           </div>)}
         </div>
       </section>
@@ -245,6 +249,7 @@ function AdminMenu() {
           <div><Label htmlFor="expense-category">التصنيف</Label><select id="expense-category" value={expenseDraft.category} onChange={(event) => setExpenseDraft({ ...expenseDraft, category: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value="تشغيل">تشغيل</option><option value="مواد غذائية">مواد غذائية</option><option value="تغليف">تغليف</option><option value="توصيل">توصيل</option><option value="رواتب">رواتب</option><option value="صيانة">صيانة</option><option value="تسويق">تسويق</option><option value="أخرى">أخرى</option></select></div>
           <div><Label htmlFor="expense-date">التاريخ</Label><Input id="expense-date" type="date" required value={expenseDraft.expense_date} onChange={(event) => setExpenseDraft({ ...expenseDraft, expense_date: event.target.value })} /></div>
           <div><Label htmlFor="expense-description">البيان</Label><Input id="expense-description" value={expenseDraft.description} onChange={(event) => setExpenseDraft({ ...expenseDraft, description: event.target.value })} placeholder="تفاصيل المصروف" /></div>
+          <div><Label htmlFor="expense-method">طريقة الدفع</Label><select id="expense-method" value={expenseDraft.payment_method} onChange={(event) => setExpenseDraft({ ...expenseDraft, payment_method: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value="cash">نقداً</option><option value="transfer">تحويل</option><option value="card">بطاقة</option></select></div>
           <div className="flex items-end"><Button type="submit" className="w-full" disabled={expenseSaving}>{expenseSaving ? "جارٍ التسجيل…" : "تسجيل المصروف"}</Button></div>
         </form>
         <div className="mt-4 overflow-x-auto rounded-lg border">
