@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Clock3, Users, Utensils, QrCode, RefreshCw, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ function ReservationsPage() {
   const [saving, setSaving] = useState(false);
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
-  const [qrImages, setQrImages] = useState<Record<string, string>>({});
+  const [qrImages, setQrImages] = useState<Record<string, string>>({});\n  const qrUrlsRef = useRef<string[]>([]);
   const [activeTab, setActiveTab] = useState<"new" | "history" | "orders">("new");
   const [myOrders, setMyOrders] = useState<{ id: string; order_number: number; status: string; total: number; created_at: string; order_items: { product_name: string; quantity: number; line_total: number }[] }[]>([]);
 
@@ -97,14 +97,14 @@ function ReservationsPage() {
     void Promise.all(pending.map(async (item) => {
       try {
         const src = await getReservationQrImage(item.id);
-        if (active) setQrImages((current) => ({ ...current, [item.id]: src }));
+        if (active) { qrUrlsRef.current.push(src); setQrImages((current) => ({ ...current, [item.id]: src })); }
         else URL.revokeObjectURL(src);
       } catch { /* QR remains unavailable until the reservation is confirmed */ }
     }));
     return () => { active = false; };
   }, [reservations, qrImages]);
 
-  useEffect(() => () => Object.values(qrImages).forEach((src) => URL.revokeObjectURL(src)), [qrImages]);
+  useEffect(() => () => qrUrlsRef.current.forEach((src) => URL.revokeObjectURL(src)), []);
 
   async function sendCode(event: React.FormEvent) {
     event.preventDefault();
