@@ -40,7 +40,7 @@ type State = {
 const CART_KEY = "mat3amkom-cart-v2";
 const initial: State = {
   menu: [], categories: [], cart: [], deliveryAreaId: "", deliveryFee: 1000, estimatedDeliveryMinutes: 0, freeDeliveryThreshold: 30000,
-  catalogStatus: "loading", catalogError: "", trialMode: true, syntheticDataOnly: true, restaurantAddress: "مدينة بسماية", openingHours: "", logoUrl: "",
+  catalogStatus: "loading", catalogError: "", trialMode: false, syntheticDataOnly: false, restaurantAddress: "مدينة بسماية", openingHours: "", logoUrl: "",
 };
 let state: State = initial;
 let loaded = false;
