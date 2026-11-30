@@ -415,7 +415,13 @@ Deno.serve(async (req: Request) => {
       try {
         await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
       } catch (error) { console.error("admin order notification creation failed", order.order_number, error); }
-      await dispatchPush("order_placed", Number(order.order_number), "admin");
+      // Push is an optional side effect. The order RPC has already committed;
+      // a push provider outage must never make checkout report that the order failed.
+      try {
+        await dispatchPush("order_placed", Number(order.order_number), "admin");
+      } catch (error) {
+        console.warn("order push dispatch skipped after successful order commit", order.order_number, error);
+      }
       return reply({ ok: true, orderNumber: order.order_number, trackingToken: token, total: Number(order.total) }, 201);    }
     if (route === "track" && method === "POST") {
       const input = await body(req);
