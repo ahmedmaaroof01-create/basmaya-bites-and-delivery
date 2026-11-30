@@ -135,7 +135,7 @@ function ReservationsPage() {
       if (!identity?.access_token) throw new Error("تعذر إنشاء حسابك الرقمي على هذا الجهاز. يرجى المحاولة لاحقاً.");
       window.localStorage.setItem("mat3amkom_reservation_phone", phone.replace(/\s/g, ""));
       window.localStorage.setItem("mat3amkom_customer_name", fullName.trim());
-      setUserPhone(phone.replace(/\s/g, ""));
+      setPhone(phone.replace(/\s/g, ""));
       const result = await createReservation({
         customerName: fullName.trim(),
         customerPhone: phone.replace(/\s/g, ""),
