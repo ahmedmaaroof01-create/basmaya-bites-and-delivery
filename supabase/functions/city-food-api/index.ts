@@ -671,10 +671,16 @@ Deno.serve(async (req: Request) => {
     if (route === "admin/categories" && method === "GET") return reply({ categories: await db("city_food_categories?select=*&order=sort_order.asc,id.asc") });
     if (route === "admin/categories" && ["POST", "PATCH"].includes(method)) {
       const input = await body(req);
-      const record = { name_ar: cleanText(input.name_ar ?? input.name, 100), icon_emoji: cleanText(input.icon_emoji, 16) || "🍽️", slug: cleanText(input.slug ?? input.name_ar, 80).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, "-"), sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)), is_active: input.is_active !== false };
-      if (!record.name_ar || !record.slug) return fail("اسم التصنيف مطلوب");
+      const slug = cleanText(input.slug, 80).toLowerCase();
+      const record = { name_ar: cleanText(input.name_ar ?? input.name, 100), icon_emoji: cleanText(input.icon_emoji, 16) || "🍽️", slug, sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)), is_active: input.is_active !== false };
+      if (!record.name_ar) return fail("اسم التصنيف مطلوب");
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(record.slug)) return fail("المعرّف يجب أن يتكون من أحرف إنجليزية صغيرة وأرقام وشرطات وسطية فقط");
+      const id = method === "PATCH" ? cleanText(input.id, 80) : "";
+      if (method === "PATCH" && !id) return fail("معرّف التصنيف مطلوب");
+      const duplicate = await db(`city_food_categories?select=id&slug=eq.${encodeURIComponent(record.slug)}&limit=2`);
+      if ((duplicate || []).some((row: any) => row.id !== id)) return fail("هذا المعرّف مستخدم لقسم آخر", 409);
       if (method === "POST") await db("city_food_categories", { method: "POST", body: JSON.stringify([record]) });
-      else { const id = cleanText(input.id, 80); if (!id) return fail("معرّف التصنيف مطلوب"); await db(`city_food_categories?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(record) }); }
+      else await db(`city_food_categories?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(record) });
       return reply({ ok: true });
     }
     if (route === "admin/delivery-areas" && method === "GET") {
