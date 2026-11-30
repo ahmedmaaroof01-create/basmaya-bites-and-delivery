@@ -61,7 +61,29 @@ async function settings() {
   const rows = await db("city_food_settings?select=key,value");
   return Object.fromEntries((rows || []).map((r: any) => [r.key, r.value]));
 }
-async function getProducts(ids: string[]) {
+
+async function reservationQrPayload(reservationId: string, endsAt: string) {
+  const expires = Math.floor(new Date(endsAt).getTime() / 1000) + 2 * 60 * 60;
+  const data = reservationId + "." + expires;
+  const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, enc.encode(data));
+  const sig = btoa(String.fromCharCode(...new Uint8Array(signature))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  return data + "." + sig;
+}
+async function verifyReservationQr(payload: string) {
+  const parts = payload.split(".");
+  if (parts.length !== 3 || !/^[0-9a-f-]{36}$/i.test(parts[0]) || !/^\d{10}$/.test(parts[1])) return null;
+  const [id, expiry, signature] = parts;
+  const data = id + "." + expiry;
+  const key = await crypto.subtle.importKey("raw", enc.encode(SERVICE_KEY), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const normalized = signature.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - signature.length % 4) % 4);
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(normalized), (ch) => ch.charCodeAt(0)); } catch { return null; }
+  const valid = await crypto.subtle.verify("HMAC", key, bytes, enc.encode(data));
+  if (!valid || Number(expiry) < Math.floor(Date.now() / 1000)) return null;
+  return { id, expiry: Number(expiry) };
+}
+\nasync function getProducts(ids: string[]) {
   const filter = ids.map((id) => `"${id}"`).join(",");
   return await db(`city_food_products?select=id,name_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,category_id&id=in.(${encodeURIComponent(filter)})`);
 }
@@ -116,7 +138,148 @@ Deno.serve(async (req: Request) => {
       }
       return reply({ ok: true, permissions: "admin" });
     }
-    if (route === "storefront-config" && method === "GET") {
+
+    if (route === "reservations" && method === "GET") {
+      const user = await authenticatedUser(req);
+      if (!user?.id) return fail("سجّل الدخول لعرض حجوزاتك", 401);
+      const rows = await db(`city_food_reservations?select=*&customer_id=eq.${encodeURIComponent(user.id)}&order=starts_at.desc&limit=50`);
+      const reservations = [];
+      for (const row of rows) {
+        const items = await db(`city_food_reservation_items?select=id,product_id,product_name,unit_price,quantity,selected_options,line_total&reservation_id=eq.${row.id}&order=created_at.asc`);
+        const qrPayload = row.status === "confirmed" && !row.qr_used_at && row.qr_token_hash
+          ? await reservationQrPayload(row.id, row.ends_at) : null;
+        reservations.push({ ...row, items, qrPayload });
+      }
+      return reply({ reservations });
+    }
+    if (route === "reservations" && method === "POST") {
+      const user = await authenticatedUser(req);
+      if (!user?.id) return fail("يلزم تسجيل الدخول برقم الهاتف لإجراء الحجز", 401);
+      const input = await body(req);
+      const customerName = cleanText(input.customerName || user.user_metadata?.full_name, 100);
+      const customerPhone = cleanText(user.phone || input.customerPhone, 20).replace(/\s/g, "");
+      const partySize = Math.floor(Number(input.partySize));
+      const startsAt = new Date(input.startsAt);
+      const duration = Math.max(60, Math.min(180, Math.floor(Number(input.durationMinutes) || 90)));
+      const endsAt = new Date(startsAt.getTime() + duration * 60000);
+      const items = Array.isArray(input.items) ? input.items.slice(0, 30) : [];
+      if (customerName.length < 2 || !/^07\d{9}$/.test(customerPhone)) return fail("أكمل اسمك ورقم هاتف عراقي موثق", 422);
+      if (!Number.isInteger(partySize) || partySize < 1 || partySize > 30) return fail("عدد الأشخاص غير صالح", 422);
+      if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() < Date.now() + 30 * 60000 || startsAt.getTime() > Date.now() + 90 * 86400000) return fail("اختر موعداً بعد نصف ساعة وخلال التسعين يوماً القادمة", 422);
+      const ids = [...new Set(items.map((x: any) => cleanText(x.productId, 80)).filter(Boolean))];
+      const products = ids.length ? await getProducts(ids) : [];
+      if (products.length !== ids.length) return fail("بعض أصناف الطلب المسبق لم تعد متاحة", 409);
+      const productMap = new Map(products.map((p: any) => [p.id, p]));
+      const normalized = [];
+      let subtotal = 0;
+      for (const item of items) {
+        const product: any = productMap.get(cleanText(item.productId, 80));
+        const quantity = Math.max(1, Math.min(30, Math.floor(Number(item.quantity) || 1)));
+        const size = item.size === "large" ? "large" : "regular";
+        if (!product || product.is_available !== true) return fail("أحد أصناف الطلب المسبق غير متاح", 409);
+        const price = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : (product.price_iqd ?? product.base_price));
+        if (!Number.isSafeInteger(price) || price < 0) return fail("سعر أحد الأصناف غير صالح", 409);
+        const lineTotal = price * quantity;
+        subtotal += lineTotal;
+        normalized.push({ product_id: product.id, product_name: product.name_ar, unit_price: price, quantity, selected_options: [{ size }], line_total: lineTotal });
+      }
+      await db("city_food_customer_profiles?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: user.id, full_name: customerName, phone: customerPhone }]) });
+      const created = await db("city_food_reservations", { method: "POST", body: JSON.stringify([{ customer_id: user.id, customer_name: customerName, customer_phone: customerPhone, party_size: partySize, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(), notes: cleanText(input.notes, 500), preorder_subtotal: subtotal }]) });
+      const reservation = created[0];
+      if (normalized.length) await db("city_food_reservation_items", { method: "POST", body: JSON.stringify(normalized.map((item) => ({ ...item, reservation_id: reservation.id }))) });
+      await db("city_food_reservation_events", { method: "POST", body: JSON.stringify([{ reservation_id: reservation.id, previous_status: null, new_status: "pending", actor_user_id: user.id, note: "تم استلام طلب الحجز" }]) });
+      return reply({ ok: true, reservation: { id: reservation.id, reservation_number: reservation.reservation_number, status: reservation.status, starts_at: reservation.starts_at, ends_at: reservation.ends_at, preorder_subtotal: subtotal } }, 201);
+    }
+    if (route === "reservation" && method === "GET") {
+      const user = await authenticatedUser(req);
+      if (!user?.id) return fail("سجّل الدخول لعرض الحجز", 401);
+      const id = cleanText(url.searchParams.get("id"), 80);
+      if (!id) return fail("رقم الحجز مطلوب");
+      const rows = await db(`city_food_reservations?select=*&id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(user.id)}&limit=1`);
+      if (!rows.length) return fail("الحجز غير موجود", 404);
+      const row = rows[0];
+      const items = await db(`city_food_reservation_items?select=*&reservation_id=eq.${row.id}`);
+      const qrPayload = row.status === "confirmed" && !row.qr_used_at && row.qr_token_hash ? await reservationQrPayload(row.id, row.ends_at) : null;
+      return reply({ reservation: { ...row, items, qrPayload } });
+    }
+    if (route === "admin/reservations" && method === "GET") {
+      const rows = await db("city_food_reservations?select=*,city_food_restaurant_tables(id,table_code,display_name,capacity),city_food_reservation_items(*)&order=starts_at.asc&limit=300");
+      return reply({ reservations: rows });
+    }
+    if (route === "admin/reservations" && method === "PATCH") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      const status = cleanText(input.status, 30);
+      const tableId = input.tableId === null ? null : cleanText(input.tableId, 80);
+      const allowed = ["confirmed", "rejected", "cancelled", "completed", "no_show"];
+      if (!id || (!allowed.includes(status) && input.tableId === undefined)) return fail("تحديث الحجز غير صالح");
+      const rows = await db(`city_food_reservations?select=*&id=eq.${encodeURIComponent(id)}&limit=1`);
+      if (!rows.length) return fail("الحجز غير موجود", 404);
+      const old = rows[0];
+      let assignedTable: any = null;
+      if (input.tableId !== undefined && tableId) {
+        const tables = await db(`city_food_restaurant_tables?select=*&id=eq.${encodeURIComponent(tableId)}&is_active=eq.true&limit=1`);
+        assignedTable = tables[0];
+        if (!assignedTable || Number(assignedTable.capacity) < Number(old.party_size)) return fail("الطاولة غير متاحة أو سعتها لا تكفي", 409);
+        const conflicts = await db(`city_food_reservations?select=id&table_id=eq.${tableId}&id=neq.${id}&starts_at=lt.${encodeURIComponent(old.ends_at)}&ends_at=gt.${encodeURIComponent(old.starts_at)}&status=in.(confirmed,checked_in)`);
+        if (conflicts.length) return fail("هذه الطاولة محجوزة في الموعد المحدد", 409);
+      }
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (input.tableId !== undefined) patch.table_id = tableId;
+      if (allowed.includes(status)) patch.status = status;
+      if (status === "confirmed" && old.status !== "confirmed") {
+        const qrPayload = await reservationQrPayload(id, old.ends_at);
+        patch.qr_token_hash = await sha256(qrPayload);
+        patch.qr_issued_at = new Date().toISOString();
+        patch.qr_used_at = null;
+      }
+      if (status === "cancelled" || status === "rejected") { patch.qr_token_hash = null; patch.qr_used_at = null; }
+      await db(`city_food_reservations?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+      if (allowed.includes(status) && status !== old.status) {
+        await db("city_food_reservation_events", { method: "POST", body: JSON.stringify([{ reservation_id: id, previous_status: old.status, new_status: status, actor_user_id: (await authenticatedUser(req))?.id || null, note: cleanText(input.note, 300) }]) });
+      }
+      const qrPayload = status === "confirmed" ? await reservationQrPayload(id, old.ends_at) : null;
+      return reply({ ok: true, qrPayload });
+    }
+    if (route === "admin/tables" && method === "GET") {
+      return reply({ tables: await db("city_food_restaurant_tables?select=*&order=sort_order.asc,table_code.asc") });
+    }
+    if (route === "admin/tables" && ["POST", "PATCH"].includes(method)) {
+      const input = await body(req);
+      const record = { table_code: cleanText(input.table_code, 30), display_name: cleanText(input.display_name, 80), capacity: Math.max(1, Math.min(30, Math.floor(Number(input.capacity) || 1))), area_name: cleanText(input.area_name, 80), is_active: input.is_active !== false, sort_order: Math.floor(Number(input.sort_order) || 0), updated_at: new Date().toISOString() };
+      if (!record.table_code || !record.display_name) return fail("أدخل رمز الطاولة واسمها");
+      if (method === "PATCH") {
+        const id = cleanText(input.id, 80);
+        if (!id) return fail("معرّف الطاولة مطلوب");
+        await db(`city_food_restaurant_tables?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(record) });
+      } else await db("city_food_restaurant_tables", { method: "POST", body: JSON.stringify([record]) });
+      return reply({ ok: true });
+    }
+    if (route === "admin/tables" && method === "DELETE") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف الطاولة مطلوب");
+      await db(`city_food_restaurant_tables?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
+    if (route === "admin/reservation-check-in" && method === "POST") {
+      const input = await body(req);
+      const payload = cleanText(input.qrPayload, 500);
+      const verified = await verifyReservationQr(payload);
+      if (!verified) return fail("رمز QR غير صالح أو منتهي الصلاحية", 401);
+      const rows = await db(`city_food_reservations?select=id,status,ends_at,qr_token_hash,qr_used_at&id=eq.${verified.id}&limit=1`);
+      const reservation = rows[0];
+      if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash || await sha256(payload) !== reservation.qr_token_hash) return fail("الحجز غير صالح أو سبق تسجيل حضوره", 409);
+      const now = Date.now();
+      const starts = new Date(reservation.starts_at).getTime();
+      const ends = new Date(reservation.ends_at).getTime();
+      if (now < starts - 2 * 60 * 60 * 1000 || now > ends + 2 * 60 * 60 * 1000) return fail("رمز الحضور خارج وقت الحجز", 409);
+      const actor = await authenticatedUser(req);
+      await db(`city_food_reservations?id=eq.${verified.id}`, { method: "PATCH", body: JSON.stringify({ status: "checked_in", qr_used_at: new Date().toISOString(), checked_in_by: actor?.id || null, updated_at: new Date().toISOString() }) });
+      await db("city_food_reservation_events", { method: "POST", body: JSON.stringify([{ reservation_id: verified.id, previous_status: "confirmed", new_status: "checked_in", actor_user_id: actor?.id || null, note: "تم تأكيد حضور الزبون عبر QR" }]) });
+      return reply({ ok: true, checkedIn: true, reservationId: verified.id });
+    }
+\n    if (route === "storefront-config" && method === "GET") {
       const config = await settings();
       const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
       return reply({
