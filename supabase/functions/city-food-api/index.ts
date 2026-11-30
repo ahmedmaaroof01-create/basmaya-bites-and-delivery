@@ -153,6 +153,13 @@ Deno.serve(async (req: Request) => {
       const svg = await QRCode.toString(payload, { type: "svg", errorCorrectionLevel: "M", margin: 2, width: 320, color: { dark: "#090A0C", light: "#FFFFFF" } });
       return new Response(svg, { status: 200, headers: { ...cors, "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "private, no-store" } });
     }
+\n
+    if (route === "my-orders" && method === "GET") {
+      const user = await authenticatedUser(req);
+      if (!user?.id) return fail("سجّل الدخول لعرض طلباتك", 401);
+      const rows = await db(`city_food_orders?select=*,city_food_order_items(product_name,quantity,line_total,selected_options),city_food_order_status_events(previous_status,new_status,reason,created_at)&customer_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=100`);
+      return reply({ orders: rows || [] });
+    }
 \n    if (route === "reservations" && method === "GET") {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض حجوزاتك", 401);
@@ -371,7 +378,9 @@ Deno.serve(async (req: Request) => {
         })
       });
       const order = Array.isArray(created) ? created[0] : created;
-      await db(`city_food_orders?id=eq.${order.order_id}`, { method: "PATCH", body: JSON.stringify({ delivery_area_id: area.id, address_text: [area.name_ar, cleanText(address.addressText,240), buildingLetter, buildingNumber, apartmentNumber, address.latitude && address.longitude ? "https://www.openstreetmap.org/?mlat=" + Number(address.latitude) + "&mlon=" + Number(address.longitude) : ""].filter(Boolean).join(" / ") }) });
+      const customer = await authenticatedUser(req);
+      await db(`city_food_orders?id=eq.${order.order_id}`, { method: "PATCH", body: JSON.stringify({ delivery_area_id: area.id, ...(customer?.id ? { customer_id: customer.id } : {}), address_text: [area.name_ar, cleanText(address.addressText,240), buildingLetter, buildingNumber, apartmentNumber, address.latitude && address.longitude ? "https://www.openstreetmap.org/?mlat=" + Number(address.latitude) + "&mlon=" + Number(address.longitude) : ""].filter(Boolean).join(" / ") }) });
+      if (customer?.id) await db("city_food_customer_profiles?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: customer.id, full_name: customerName, phone: customerPhone }]) });
       await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, previous_status: null, new_status: "pending", reason: "تم استلام الطلب" }]) });
       await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
       return reply({ ok: true, orderNumber: order.order_number, trackingToken: token, total: Number(order.total) }, 201);    }
