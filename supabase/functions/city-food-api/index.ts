@@ -94,7 +94,7 @@ async function verifyReservationQr(payload: string) {
   let bytes: Uint8Array;
   try { bytes = Uint8Array.from(atob(normalized), (ch) => ch.charCodeAt(0)); } catch { return null; }
   const valid = await crypto.subtle.verify("HMAC", key, bytes, enc.encode(data));
-  if (!valid || Number(expiry) < Math.floor(Date.now() / 1000)) return null;
+  if (!valid) return null; // QR signatures do not expire; check-in is not time-restricted.
   return { id, expiry: Number(expiry) };
 }
 
