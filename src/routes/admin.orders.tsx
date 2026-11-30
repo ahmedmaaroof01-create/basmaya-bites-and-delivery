@@ -19,12 +19,12 @@ const statuses: OrderStatus[] = ["pending", "confirmed", "modified", "preparing"
 
 export const Route = createFileRoute("/admin/orders")({
   head: () => ({ meta: [
-    { title: "الطلبات الواردة | ستي فود" },
-    { property: "og:title", content: "الطلبات الواردة | ستي فود بسماية" },
-    { property: "og:description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { title: "الطلبات الواردة | مطعمكم" },
+    { property: "og:title", content: "الطلبات الواردة | مطعمكم بسماية" },
+    { property: "og:description", content: "متابعة طلبات مطعمكم في بسماية وحالاتها بأمان." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
-    { name: "description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { name: "description", content: "متابعة طلبات مطعمكم في بسماية وحالاتها بأمان." },
     { name: "robots", content: "noindex" },
   ] }),
   component: () => <AdminGate><AdminOrders /></AdminGate>,
