@@ -43,6 +43,12 @@ export const Route = createFileRoute("/admin/")({
 
 function AdminMenu() {
   const token = getAdminAccessToken();
+  const [activeSection, setActiveSection] = useState(() => typeof window === "undefined" ? "products" : window.location.hash.slice(1) || "products");
+  useEffect(() => {
+    const syncSection = () => setActiveSection(window.location.hash.slice(1) || "products");
+    window.addEventListener("hashchange", syncSection);
+    return () => window.removeEventListener("hashchange", syncSection);
+  }, []);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [stats, setStats] = useState<Stats>({ totalOrders: 0, todayOrders: 0, pending: 0, todayRevenue: 0 });
@@ -188,7 +194,9 @@ function AdminMenu() {
   async function saveCategory(event: React.FormEvent) {
     event.preventDefault(); setCategorySaving(true); setError("");
     try {
-      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim() || categoryDraft.name_ar.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
+      const normalizedSlug = categoryDraft.slug.trim().toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) { setError("المعرّف يجب أن يكون بالإنجليزية الصغيرة والأرقام، مع شرطة وسطية اختيارياً (مثال: grilled-chicken)."); return; }
+      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: normalizedSlug, icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
       await adminRequest("admin/categories", categoryDraft.id ? "PATCH" : "POST", categoryDraft.id ? { ...payload, id: categoryDraft.id } : payload, token);
       setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true });
       await load();
@@ -253,6 +261,7 @@ function AdminMenu() {
         <Stat label="بانتظار التأكيد" value={String(stats.pending)} />
         <Stat label="إيراد الطلبات المسلّمة اليوم" value={formatIQD(stats.todayRevenue)} />
       </div>
+      <div hidden={activeSection !== "products"}>
       <div id="products" className="admin-catalog-heading mb-3 flex items-center justify-between gap-3 rounded-xl border bg-card p-4 scroll-mt-28">
         <h2 className="font-bold">قائمة المنتجات ({products.length})</h2>
         <Button size="sm" onClick={openNew}><Plus /> إضافة منتج</Button>
@@ -274,8 +283,9 @@ function AdminMenu() {
           </table>
         </div>
       )}
+      </div>
 
-      <section id="restaurant-settings" className="mb-8 scroll-mt-28 border-y py-5">
+      <section hidden={activeSection !== "restaurant-settings"} id="restaurant-settings" className="mb-8 scroll-mt-28 border-y py-5">
         <h2 className="mb-4 font-bold">إعدادات المطعم والتوصيل</h2>
         <form onSubmit={saveSettings} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><Label htmlFor="restaurant-name">اسم المطعم</Label><Input id="restaurant-name" value={settings.restaurant_name} onChange={(event) => setSettings({ ...settings, restaurant_name: event.target.value })} required /></div>
@@ -292,7 +302,7 @@ function AdminMenu() {
       </section>
 
 
-      <section id="delivery-areas" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+      <section hidden={activeSection !== "delivery-areas"} id="delivery-areas" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
         <div className="mb-4"><h2 className="text-lg font-bold">مناطق التوصيل</h2><p className="text-xs text-muted-foreground">إدارة مجمعات بسماية ورسوم التوصيل والحد الأدنى والوقت التقديري. مثال: تعديل أجرة التوصيل لمجمع محدد.</p></div>
         <form onSubmit={saveArea} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div><Label htmlFor="area-name">اسم المنطقة / المجمع</Label><Input id="area-name" required value={areaDraft.name_ar} onChange={(event) => setAreaDraft({ ...areaDraft, name_ar: event.target.value })} placeholder="المجمع A" /></div>
@@ -308,12 +318,12 @@ function AdminMenu() {
           <div className="flex gap-1"><Button type="button" size="sm" variant="outline" onClick={() => editArea(area)}>تعديل</Button><Button type="button" size="icon" variant="ghost" aria-label="حذف المنطقة" onClick={() => void deleteArea(area)}><Trash2 /></Button></div>
         </div>)}</div>
       </section>
-      <section id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+      <section hidden={activeSection !== "categories"} id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
         <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر. مثال: إضافة قسم المشويات وترتيبه في القائمة.</p></div><span className="text-2xl">🗂️</span></div>
         <form onSubmit={saveCategory} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div><Label htmlFor="category-name">اسم القسم</Label><Input id="category-name" required value={categoryDraft.name_ar} onChange={(event) => setCategoryDraft({ ...categoryDraft, name_ar: event.target.value })} placeholder="مثلاً: المشويات" /></div>
-          <div><Label htmlFor="category-slug">المعرّف (اختياري)</Label><Input id="category-slug" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value })} placeholder="grills" /></div>
-          <div><Label htmlFor="category-emoji">رمز القسم Emoji</Label><Input id="category-emoji" value={categoryDraft.icon_emoji} onChange={(event) => setCategoryDraft({ ...categoryDraft, icon_emoji: event.target.value })} maxLength={16} /></div>
+          <div><Label htmlFor="category-slug">المعرّف الإنجليزي</Label><Input id="category-slug" required dir="ltr" pattern="[a-z0-9]+(-[a-z0-9]+)*" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} placeholder="grilled-chicken" /><p className="mt-1 text-xs text-muted-foreground">ثابت ولا يتغير عند تعديل اسم القسم العربي.</p></div>
+          <div><Label htmlFor="category-emoji">رمز القسم Emoji</Label><Input id="category-emoji" value={categoryDraft.icon_emoji} onChange={(event) => setCategoryDraft({ ...categoryDraft, icon_emoji: event.target.value })} maxLength={16} /><div className="mt-2 flex flex-wrap gap-1" aria-label="رموز مقترحة">{["🍽️","🍔","🍗","🥪","🍕","🍟","🥗","🍰","🥤","☕","🥩","🍜"].map((emoji) => <button key={emoji} type="button" className="rounded-md border px-2 py-1 text-lg hover:bg-muted" aria-label={`اختيار ${emoji}`} onClick={() => setCategoryDraft({ ...categoryDraft, icon_emoji: emoji })}>{emoji}</button>)}</div></div>
           <div><Label htmlFor="category-order">ترتيب العرض</Label><Input id="category-order" type="number" min="0" value={categoryDraft.sort_order} onChange={(event) => setCategoryDraft({ ...categoryDraft, sort_order: Number(event.target.value) })} /></div>
           <div className="flex items-end gap-2"><Button type="submit" disabled={categorySaving}>{categorySaving ? "جارٍ الحفظ…" : categoryDraft.id ? "حفظ التعديل" : "إضافة القسم"}</Button>{categoryDraft.id && <Button type="button" variant="outline" onClick={() => setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true })}>إلغاء</Button>}</div>
         </form>
@@ -325,7 +335,7 @@ function AdminMenu() {
         </div>
       </section>
 
-      <section id="notifications" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+      <section hidden={activeSection !== "notifications"} id="notifications" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
         <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات الداخلية وسجل تحديثاتها. خدمة Push الخارجية متوقفة مؤقتاً.</p></div><span className="text-2xl">🔔</span></div>
         <div className="mt-4 space-y-2">
           {notifications.slice(0, 20).map((notification) => <div key={notification.id} className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${notification.is_read ? "bg-background" : "border-primary/40 bg-primary/5"}`}>
@@ -338,7 +348,7 @@ function AdminMenu() {
       
 
       
-      <section id="finance" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+      <section hidden={activeSection !== "finance"} id="finance" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
         <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">المالية والتشغيل</h2><p className="text-xs text-muted-foreground">إيرادات الطلبات المسلّمة مقابل المصروفات المسجلة للفترة المحددة. مثال: مراجعة إيرادات اليوم ومقارنتها بالمصروفات.</p></div><span className="text-2xl">📊</span></div>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div><Label htmlFor="finance-from">من</Label><Input id="finance-from" type="date" value={financeFrom} onChange={(event) => setFinanceFrom(event.target.value)} /></div>
