@@ -316,9 +316,10 @@ Deno.serve(async (req: Request) => {
       const delivered = (orders || []).filter((order: any) => inRange(order) && order.status === "delivered");
       const deliveredRevenue = delivered.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
       const paidRevenue = delivered.filter((order: any) => order.payment_status === "paid").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
-      const outstandingRevenue = deliveredRevenue - paidRevenue;
+      const refundedRevenue = delivered.filter((order: any) => order.payment_status === "refunded").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
+      const outstandingRevenue = Math.max(0, deliveredRevenue - paidRevenue - refundedRevenue);
       const expenseTotal = (expenses || []).reduce((sum: number, expense: any) => sum + Number(expense.amount_iqd || 0), 0);
-      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, outstandingRevenue, expenseTotal, operatingBalance: deliveredRevenue - expenseTotal, expenses: expenses || [] });
+      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, refundedRevenue, outstandingRevenue, expenseTotal, operatingBalance: paidRevenue - refundedRevenue - expenseTotal, expenses: expenses || [] });
     }
     if (route === "admin/finance" && method === "POST") {
       const input = await body(req);
