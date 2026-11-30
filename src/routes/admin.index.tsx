@@ -12,6 +12,7 @@ import { formatIQD } from "@/lib/pricing";
 import { adminRequest, getAdminAccessToken } from "@/lib/supabase-api";
 import { actions } from "@/lib/store";
 import { PushNotificationSettings } from "@/components/PushNotificationSettings";
+import { SafeImage } from "@/components/SafeImage";
 
 type Product = {
   id: string; category_id: string; category_slug?: string; name_ar: string;
@@ -238,7 +239,7 @@ function AdminMenu() {
         <Stat label="بانتظار التأكيد" value={String(stats.pending)} />
         <Stat label="إيراد الطلبات المسلّمة اليوم" value={formatIQD(stats.todayRevenue)} />
       </div>
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="admin-catalog-heading mb-3 flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <h2 className="font-bold">قائمة المنتجات ({products.length})</h2>
         <Button size="sm" onClick={openNew}><Plus /> إضافة منتج</Button>
       </div>
@@ -249,7 +250,7 @@ function AdminMenu() {
             <thead className="bg-muted text-right"><tr><th className="p-3">المنتج</th><th className="p-3">التصنيف</th><th className="p-3">السعر</th><th className="p-3">متوفر</th><th className="p-3">إجراءات</th></tr></thead>
             <tbody>{products.map((product) => (
               <tr key={product.id} className="border-t">
-                <td className="p-3"><div className="flex items-center gap-3">{product.image_path && <img src={product.image_path} alt="" className="size-12 rounded-lg object-cover" />}<span className="font-semibold">{product.name_ar}</span></div></td>
+                <td className="p-3"><div className="flex items-center gap-3"><SafeImage src={product.image_path} alt={product.name_ar} className="size-12 shrink-0 rounded-lg object-cover" /><span className="font-semibold">{product.name_ar}</span></div></td>
                 <td className="p-3">{categories.find((category) => category.id === product.category_id)?.name_ar || product.category_slug || "—"}</td>
                 <td className="p-3">{formatIQD(Number(product.price_iqd))}</td>
                 <td className="p-3"><Switch checked={product.is_available} onCheckedChange={(value) => void toggle(product, value)} aria-label={`توفر ${product.name_ar}`} /></td>
