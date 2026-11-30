@@ -115,7 +115,7 @@ export async function createOrder(input: {
   building: string; apartment: string; notes: string; lines: CartLine[]; deliveryAreaId: string;
   latitude?: number; longitude?: number;
 }): Promise<CreatedOrder> {
-  const customerSession = await ensureCustomerIdentity();
+  await ensureCustomerIdentity();
   const { data: authData } = await supabase.auth.getSession();
   return functionRequest("orders", "POST", {
     customerName: input.customerName,
