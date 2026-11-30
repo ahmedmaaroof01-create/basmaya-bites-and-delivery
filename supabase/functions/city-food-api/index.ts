@@ -247,9 +247,11 @@ Deno.serve(async (req: Request) => {
       const input = await body(req);
       const id = cleanText(input.id ?? input.orderId, 80);
       const status = cleanText(input.status, 40);
+      const paymentStatus = cleanText(input.payment_status, 20);
       const allowed = ["confirmed", "modified", "preparing", "out_for_delivery", "delivered", "rejected", "cancelled"];
-      if (!id || !allowed.includes(status)) return fail("تحديث الحالة غير صالح");
-      const old = await db(`city_food_orders?select=id,status& id=eq.${id}&limit=1`.replace("& id=", "&id="));
+      const allowedPayment = ["paid", "unpaid", "refunded"];
+      if (!id || (!allowed.includes(status) && !allowedPayment.includes(paymentStatus))) return fail("تحديث الطلب غير صالح");
+      const old = await db(`city_food_orders?select=id,status&id=eq.${id}&limit=1`);
       if (!old.length) return fail("الطلب غير موجود", 404);
       if (status === "modified") {
         const modification = input.modification || {};
@@ -275,9 +277,17 @@ Deno.serve(async (req: Request) => {
         const total = subtotal + Number(orderRows[0].delivery_fee || 0);
         await db("city_food_order_revisions", { method: "POST", body: JSON.stringify([{ order_id: id, proposed_items: proposed, proposed_total: total, previous_status: old[0].status, note: cleanText(input.note ?? input.adminNote, 300), status: "pending" }]) });
       }
-      await db(`city_food_orders?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ status, admin_note: cleanText(input.adminNote ?? input.note, 300), updated_at: new Date().toISOString() }) });
-      await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: id, previous_status: old[0].status, new_status: status, reason: cleanText(input.adminNote ?? input.note, 300) || "Admin action" }]) });
-      await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: id, event_key: "order_" + status, title_ar: "تحديث حالة الطلب", body_ar: cleanText(input.adminNote ?? input.note, 300) || ("تم تحديث حالة الطلب إلى " + status) }]) });
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (allowed.includes(status)) {
+        patch.status = status;
+        patch.admin_note = cleanText(input.adminNote ?? input.note, 300);
+      }
+      if (allowedPayment.includes(paymentStatus)) patch.payment_status = paymentStatus;
+      await db(`city_food_orders?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+      if (allowed.includes(status)) {
+        await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: id, previous_status: old[0].status, new_status: status, reason: cleanText(input.adminNote ?? input.note, 300) || "Admin action" }]) });
+        await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: id, event_key: "order_" + status, title_ar: "تحديث حالة الطلب", body_ar: cleanText(input.adminNote ?? input.note, 300) || ("تم تحديث حالة الطلب إلى " + status) }]) });
+      }
       return reply({ ok: true });
     }
     if (route === "admin/stats" && method === "GET") {
