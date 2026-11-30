@@ -69,23 +69,38 @@ function AdminMenu() {
 
   async function load() {
     setLoading(true); setError("");
-    try {
-      const [p, c, s, config, financeData, areaData, notificationData] = await Promise.all([
-        adminRequest<{ products: Product[] }>("admin/products", "GET", undefined, token),
-        adminRequest<{ categories: Category[] }>("admin/categories", "GET", undefined, token),
-        adminRequest<Stats>("admin/stats", "GET", undefined, token),
-        adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
-        adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
-        adminRequest<{ areas: DeliveryArea[] }>("admin/delivery-areas", "GET", undefined, token),
-        adminRequest<{ notifications: AdminNotification[] }>("admin/notifications", "GET", undefined, token),
-      ]);
-      setProducts(p.products || []);
-      setCategories(c.categories || []);
-      setStats(s);
-      setFinance(financeData);
-      setAreas(areaData.areas || []);
-      setNotifications(notificationData.notifications || []);
-      const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
+    const requests = await Promise.allSettled([
+      adminRequest<{ products: Product[] }>("admin/products", "GET", undefined, token),
+      adminRequest<{ categories: Category[] }>("admin/categories", "GET", undefined, token),
+      adminRequest<Stats>("admin/stats", "GET", undefined, token),
+      adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
+      adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
+      adminRequest<{ areas: DeliveryArea[] }>("admin/delivery-areas", "GET", undefined, token),
+      adminRequest<{ notifications: AdminNotification[] }>("admin/notifications", "GET", undefined, token),
+    ]);
+    const failures: string[] = [];
+    const take = <T,>(index: number, label: string): T | null => {
+      const result = requests[index];
+      if (result.status === "fulfilled") return result.value as T;
+      failures.push(label);
+      console.error(`Admin section load failed: ${label}`, result.reason);
+      return null;
+    };
+    const productsData = take<{ products: Product[] }>(0, "المنتجات");
+    const categoriesData = take<{ categories: Category[] }>(1, "التصنيفات");
+    const statsData = take<Stats>(2, "الإحصاءات");
+    const configData = take<{ settings: { key: string; value: unknown }[] }>(3, "الإعدادات");
+    const financeData = take<Finance>(4, "المالية");
+    const areaData = take<{ areas: DeliveryArea[] }>(5, "مناطق التوصيل");
+    const notificationData = take<{ notifications: AdminNotification[] }>(6, "الإشعارات");
+    if (productsData) setProducts(productsData.products || []);
+    if (categoriesData) setCategories(categoriesData.categories || []);
+    if (statsData) setStats(statsData);
+    if (financeData) setFinance(financeData);
+    if (areaData) setAreas(areaData.areas || []);
+    if (notificationData) setNotifications(notificationData.notifications || []);
+    if (configData) {
+      const values = Object.fromEntries((configData.settings || []).map((item) => [item.key, item.value]));
       setSettings({
         restaurant_name: String(values["restaurant_name"] || "مطعمكم"),
         support_phone: String(values["support_phone"] || ""),
@@ -96,9 +111,9 @@ function AdminMenu() {
         free_delivery_threshold_iqd: Number(values["free_delivery_threshold_iqd"] || 0),
         minimum_order_iqd: Number(values["minimum_order_iqd"] || 0),
       });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "تعذر تحميل بيانات الإدارة");
-    } finally { setLoading(false); }
+    }
+    if (failures.length) setError(`تعذر تحميل بعض الأقسام: ${failures.join("، ")}. أعد المحاولة بعد التحقق من الاتصال والصلاحيات.`);
+    setLoading(false);
   }
   useEffect(() => { void load(); }, []);
 
