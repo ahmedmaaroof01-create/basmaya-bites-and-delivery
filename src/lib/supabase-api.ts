@@ -99,6 +99,7 @@ export async function createOrder(input: {
   building: string; apartment: string; notes: string; lines: CartLine[]; deliveryAreaId: string;
   latitude?: number; longitude?: number;
 }): Promise<CreatedOrder> {
+  const { data: authData } = await supabase.auth.getSession();
   return functionRequest("orders", "POST", {
     customerName: input.customerName,
     customerPhone: input.customerPhone,
@@ -116,7 +117,7 @@ export async function createOrder(input: {
       quantity: line.quantity,
       size: /كبير|دبل|large/i.test(line.sizeLabel || "") ? "large" : "regular",
     })),
-  });
+  }, authData.session?.access_token);
 }
 
 export type TrackingResult = {
