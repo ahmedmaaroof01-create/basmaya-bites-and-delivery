@@ -53,7 +53,7 @@ const categoryEmoji: Record<string, string> = {
   sandwiches: "🥪", crispy: "🍗", appetizers: "🍟", pizza: "🍕", drinks: "🥤",
 };
 
-type CategoryRow = { id: string; slug: string; name_ar: string; sort_order: number };
+type CategoryRow = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order: number };
 type ProductRow = {
   id: string; name_ar: string; description_ar: string | null; price_iqd: number | string | null; base_price: number | string;
   large_price_iqd: number | string | null; is_available: boolean; image_path: string | null;
@@ -65,12 +65,12 @@ export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliver
 
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas, configData] = await Promise.all([
-    request<CategoryRow[]>("/rest/v1/city_food_categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
+    request<CategoryRow[]>("/rest/v1/city_food_categories?select=id,slug,name_ar,icon_emoji,sort_order&is_active=eq.true&order=sort_order.asc"),
     request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
     request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
     functionRequest<{ trialMode: boolean; syntheticDataOnly: boolean; deliveryFee: number; freeDeliveryThreshold: number }>("storefront-config"),
   ]);
-  const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: categoryEmoji[c.slug] || "🍽️" }));
+  const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: c.icon_emoji || categoryEmoji[c.slug] || "🍽️" }));
   const menu: MenuItem[] = products.map((p) => {
     const price = Number(p.price_iqd ?? p.base_price ?? 0);
     const large = p.large_price_iqd == null ? null : Number(p.large_price_iqd);
@@ -80,7 +80,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       name: p.name_ar,
       description: p.description_ar || "",
       price,
-      emoji: categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
+      emoji: cats.find((c) => c.id === p.category_id)?.icon_emoji || categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
       ...((p.image_path || p.image_url) ? { imageUrl: p.image_path || p.image_url || "" } : {}),
       available: p.is_available === true,
       sizes: large !== null && large > price
