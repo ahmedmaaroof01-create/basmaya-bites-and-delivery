@@ -82,6 +82,31 @@ function FinanceCenter() {
   }
   useEffect(() => { void load(); }, []);
   const shownOrders = useMemo(() => (report?.orders || []).filter((o) => paymentFilter === "all" || o.payment_status === paymentFilter), [report, paymentFilter]);
+  const reconciliation = useMemo(() => {
+    const orders = report?.orders || [];
+    const rows = orders.map((order) => {
+      const itemsTotal = (order.items || []).reduce((sum, item) => sum + Number(item.line_total || 0), 0);
+      const expectedTotal = Number(order.subtotal || 0) + Number(order.delivery_fee || 0) - Number(order.discount || 0);
+      const itemsDelta = itemsTotal - Number(order.subtotal || 0);
+      const totalDelta = expectedTotal - Number(order.total || 0);
+      const flags: string[] = [];
+      if (itemsDelta !== 0) flags.push("مجموع المنتجات لا يطابق المجموع الفرعي");
+      if (totalDelta !== 0) flags.push("الإجمالي النهائي لا يطابق المعادلة");
+      if (order.status === "delivered" && order.payment_status === "unpaid") flags.push("تم التوصيل دون تسجيل الدفع");
+      if (order.payment_status === "paid" && order.status !== "delivered") flags.push("مسجل كمدفوع قبل اكتمال التسليم");
+      return { order, itemsTotal, expectedTotal, itemsDelta, totalDelta, flags };
+    });
+    return {
+      rows,
+      itemsValue: rows.reduce((sum, row) => sum + row.itemsTotal, 0),
+      deliveryValue: orders.reduce((sum, order) => sum + Number(order.delivery_fee || 0), 0),
+      discountValue: orders.reduce((sum, order) => sum + Number(order.discount || 0), 0),
+      accountingIssues: rows.filter((row) => row.itemsDelta !== 0 || row.totalDelta !== 0),
+      collectionIssues: rows.filter((row) => row.order.status === "delivered" && row.order.payment_status === "unpaid"),
+      deliveryIssues: rows.filter((row) => row.order.payment_status === "paid" && row.order.status !== "delivered"),
+    };
+  }, [report]);
+
   function exportExcel() {
     if (!report) return;
     const blob = new Blob(["\uFEFF", workbookXml(report)], { type: "application/vnd.ms-excel;charset=utf-8" });
@@ -118,6 +143,27 @@ function FinanceCenter() {
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(([label,value]) => <div key={label} className="rounded-xl border bg-card p-4"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-1 text-xl font-extrabold">{money(value)}</div></div>)}
       </div>
+      <section className="mb-6 rounded-xl border bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="text-lg font-bold">المطابقة المالية والرقابة على الطلبات</h2><p className="text-sm text-muted-foreground">مطابقة عناصر المنتجات مع المجموع الفرعي والإجمالي، ومراجعة الدفع مقابل حالة التسليم.</p></div>
+          <span className={reconciliation.accountingIssues.length === 0 ? "rounded-full bg-emerald-500/10 px-3 py-1 text-sm text-emerald-700" : "rounded-full bg-destructive/10 px-3 py-1 text-sm text-destructive"}>{reconciliation.accountingIssues.length === 0 ? "لا توجد فروقات حسابية" : `${reconciliation.accountingIssues.length} فروقات حسابية`}</span>
+        </div>
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg bg-muted/50 p-3"><div className="text-xs text-muted-foreground">قيمة المنتجات حسب العناصر</div><div className="mt-1 font-bold">{money(reconciliation.itemsValue)}</div></div>
+          <div className="rounded-lg bg-muted/50 p-3"><div className="text-xs text-muted-foreground">رسوم التوصيل</div><div className="mt-1 font-bold">{money(reconciliation.deliveryValue)}</div></div>
+          <div className="rounded-lg bg-muted/50 p-3"><div className="text-xs text-muted-foreground">الخصومات</div><div className="mt-1 font-bold">{money(reconciliation.discountValue)}</div></div>
+          <div className="rounded-lg bg-muted/50 p-3"><div className="text-xs text-muted-foreground">مطابقة التحصيل والتسليم</div><div className="mt-1 font-bold">{reconciliation.collectionIssues.length} غير محصّل · {reconciliation.deliveryIssues.length} مدفوع غير مسلّم</div></div>
+        </div>
+        {reconciliation.rows.some((row) => row.flags.length > 0) ? <div className="space-y-2">
+          {reconciliation.rows.filter((row) => row.flags.length > 0).map(({ order, itemsTotal, expectedTotal, itemsDelta, totalDelta, flags }) => <div key={order.id} className="rounded-lg border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><strong>الطلب #{order.order_number}</strong><span className="text-sm font-semibold">{money(order.total)}</span></div>
+            <div className="mt-1 text-sm text-muted-foreground">المنتجات: {money(itemsTotal)} · المجموع الفرعي: {money(Number(order.subtotal))} · الإجمالي المتوقع: {money(expectedTotal)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">{flags.map((flag) => <span key={flag} className="rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-800">{flag}</span>)}</div>
+            {(itemsDelta !== 0 || totalDelta !== 0) && <div className="mt-2 text-xs text-destructive">فرق المنتجات: {money(itemsDelta)} · فرق الإجمالي: {money(totalDelta)}</div>}
+          </div>)}
+        </div> : <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-800">كل الطلبات في الفترة متطابقة حسابياً، ولا توجد حالات دفع/تسليم تستدعي التنبيه.</p>}
+        <p className="mt-3 text-xs text-muted-foreground">حالة «مدفوع» تعني أن الدفع مسجل في النظام، ولا تثبت وحدها استلام النقد فعلياً. لا تُعدّل هذه المطابقة بيانات الطلبات أو حالات الدفع.</p>
+      </section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">سجل الطلبات ({shownOrders.length} من {report.orders.length})</h2>
         <div className="flex flex-wrap gap-2">
