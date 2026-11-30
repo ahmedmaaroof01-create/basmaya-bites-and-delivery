@@ -102,9 +102,9 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cart' | '/admin/orders' | '/track/$orderId' | '/admin/' | '/track/'
+    '/' | '/cart' | '/admin/orders' | '/track/$orderId' | '/admin/reservations' | '/my-orders' | '/reservations' | '/admin/' | '/track/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/admin/orders' | '/track/$orderId' | '/admin' | '/track'
+  to: '/' | '/cart' | '/admin/orders' | '/track/$orderId' | '/admin/reservations' | '/my-orders' | '/reservations' | '/admin' | '/track'
   id:
     | '__root__'
     | '/'
