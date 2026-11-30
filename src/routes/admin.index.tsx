@@ -239,7 +239,7 @@ function AdminMenu() {
         <Stat label="بانتظار التأكيد" value={String(stats.pending)} />
         <Stat label="إيراد الطلبات المسلّمة اليوم" value={formatIQD(stats.todayRevenue)} />
       </div>
-      <div className="admin-catalog-heading mb-3 flex items-center justify-between gap-3 rounded-xl border bg-card p-4">
+      <div id="products" className="admin-catalog-heading mb-3 flex items-center justify-between gap-3 rounded-xl border bg-card p-4 scroll-mt-28">
         <h2 className="font-bold">قائمة المنتجات ({products.length})</h2>
         <Button size="sm" onClick={openNew}><Plus /> إضافة منتج</Button>
       </div>
@@ -261,7 +261,7 @@ function AdminMenu() {
         </div>
       )}
 
-      <section className="mb-8 border-y py-5">
+      <section id="restaurant-settings" className="mb-8 scroll-mt-28 border-y py-5">
         <h2 className="mb-4 font-bold">إعدادات المطعم والتوصيل</h2>
         <form onSubmit={saveSettings} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><Label htmlFor="restaurant-name">اسم المطعم</Label><Input id="restaurant-name" value={settings.restaurant_name} onChange={(event) => setSettings({ ...settings, restaurant_name: event.target.value })} required /></div>
@@ -274,12 +274,12 @@ function AdminMenu() {
           <div><Label htmlFor="minimum-order">الحد الأدنى للطلب (د.ع)</Label><Input id="minimum-order" type="number" min="0" value={settings.minimum_order_iqd} onChange={(event) => setSettings({ ...settings, minimum_order_iqd: Number(event.target.value) })} /></div>
           <div className="flex items-end"><Button type="submit" disabled={settingsSaving}>{settingsSaving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}</Button></div>
         </form>
-        <p className="mt-3 text-xs text-primary">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
+        <p className="mt-3 text-xs text-muted-foreground">مثال: حدّث ساعات العمل ورقم التواصل ورسوم التوصيل الأساسية، ثم احفظ التغييرات.</p>
       </section>
 
 
       <section id="delivery-areas" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
-        <div className="mb-4"><h2 className="text-lg font-bold">مناطق التوصيل</h2><p className="text-xs text-muted-foreground">إدارة مجمعات بسماية ورسوم التوصيل والحد الأدنى والوقت التقديري.</p></div>
+        <div className="mb-4"><h2 className="text-lg font-bold">مناطق التوصيل</h2><p className="text-xs text-muted-foreground">إدارة مجمعات بسماية ورسوم التوصيل والحد الأدنى والوقت التقديري. مثال: تعديل أجرة التوصيل لمجمع محدد.</p></div>
         <form onSubmit={saveArea} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div><Label htmlFor="area-name">اسم المنطقة / المجمع</Label><Input id="area-name" required value={areaDraft.name_ar} onChange={(event) => setAreaDraft({ ...areaDraft, name_ar: event.target.value })} placeholder="المجمع A" /></div>
           <div><Label htmlFor="area-section">المدينة / القطاع</Label><Input id="area-section" value={areaDraft.city_section} onChange={(event) => setAreaDraft({ ...areaDraft, city_section: event.target.value })} /></div>
@@ -295,7 +295,7 @@ function AdminMenu() {
         </div>)}</div>
       </section>
       <section id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر.</p></div><span className="text-2xl">🗂️</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر. مثال: إضافة قسم المشويات وترتيبه في القائمة.</p></div><span className="text-2xl">🗂️</span></div>
         <form onSubmit={saveCategory} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div><Label htmlFor="category-name">اسم القسم</Label><Input id="category-name" required value={categoryDraft.name_ar} onChange={(event) => setCategoryDraft({ ...categoryDraft, name_ar: event.target.value })} placeholder="مثلاً: المشويات" /></div>
           <div><Label htmlFor="category-slug">المعرّف (اختياري)</Label><Input id="category-slug" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value })} placeholder="grills" /></div>
@@ -312,7 +312,7 @@ function AdminMenu() {
       </section>
 
       <section id="notifications" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات وتحديثاتها داخل النظام.</p></div><span className="text-2xl">🔔</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات وتحديثاتها داخل النظام. مثال: تفعيل تنبيه عند وصول طلب جديد لهذا الجهاز.</p></div><span className="text-2xl">🔔</span></div>
         <PushNotificationSettings />
         <div className="mt-4 space-y-2">
           {notifications.slice(0, 20).map((notification) => <div key={notification.id} className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${notification.is_read ? "bg-background" : "border-primary/40 bg-primary/5"}`}>
@@ -326,7 +326,7 @@ function AdminMenu() {
 
       
       <section id="finance" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">المالية والتشغيل</h2><p className="text-xs text-muted-foreground">إيرادات الطلبات المسلّمة مقابل المصروفات المسجلة للفترة المحددة.</p></div><span className="text-2xl">📊</span></div>
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">المالية والتشغيل</h2><p className="text-xs text-muted-foreground">إيرادات الطلبات المسلّمة مقابل المصروفات المسجلة للفترة المحددة. مثال: مراجعة إيرادات اليوم ومقارنتها بالمصروفات.</p></div><span className="text-2xl">📊</span></div>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <div><Label htmlFor="finance-from">من</Label><Input id="finance-from" type="date" value={financeFrom} onChange={(event) => setFinanceFrom(event.target.value)} /></div>
           <div><Label htmlFor="finance-to">إلى</Label><Input id="finance-to" type="date" value={financeTo} onChange={(event) => setFinanceTo(event.target.value)} /></div>
