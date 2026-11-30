@@ -330,6 +330,45 @@ Deno.serve(async (req: Request) => {
       await db(`city_food_expenses?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
       return reply({ ok: true });
     }
+
+    if (route === "admin/finance" && method === "GET") {
+      const today = baghdadDateKey();
+      const monthStart = `${today.slice(0, 7)}-01`;
+      const from = url.searchParams.get("from") || monthStart;
+      const to = url.searchParams.get("to") || today;
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
+      const [orders, expenses] = await Promise.all([
+        db("city_food_orders?select=status,total,created_at,payment_status"),
+        db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
+      ]);
+      const inRange = (order: any) => { const day = baghdadDateKey(new Date(order.created_at)); return day >= from && day <= to; };
+      const delivered = (orders || []).filter((order: any) => inRange(order) && order.status === "delivered");
+      const deliveredRevenue = delivered.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
+      const paidRevenue = delivered.filter((order: any) => order.payment_status === "paid").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
+      const outstandingRevenue = deliveredRevenue - paidRevenue;
+      const expenseTotal = (expenses || []).reduce((sum: number, expense: any) => sum + Number(expense.amount_iqd || 0), 0);
+      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, outstandingRevenue, expenseTotal, operatingBalance: deliveredRevenue - expenseTotal, expenses: expenses || [] });
+    }
+    if (route === "admin/finance" && method === "POST") {
+      const input = await body(req);
+      const amount = Math.floor(Number(input.amount_iqd));
+      const category = cleanText(input.category, 80);
+      const description = cleanText(input.description, 500);
+      const expenseDate = cleanText(input.expense_date, 10);
+      const paymentMethod = cleanText(input.payment_method, 30) || "cash";
+      if (!Number.isSafeInteger(amount) || amount <= 0) return fail("قيمة المصروف يجب أن تكون رقماً موجباً");
+      if (!category) return fail("تصنيف المصروف مطلوب");
+      if (expenseDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(expenseDate)) return fail("تاريخ المصروف غير صالح");
+      const rows = await db("city_food_expenses", { method: "POST", body: JSON.stringify([{ amount_iqd: amount, category, description, expense_date: expenseDate || baghdadDateKey(), payment_method: paymentMethod }]) });
+      return reply({ ok: true, expense: rows?.[0] || null }, 201);
+    }
+    if (route === "admin/finance" && method === "DELETE") {
+      const input = await body(req);
+      const id = cleanText(input.id, 80);
+      if (!id) return fail("معرّف المصروف مطلوب");
+      await db(`city_food_expenses?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+      return reply({ ok: true });
+    }
     if (route === "admin/products" && method === "DELETE") {
       const input = await body(req);
       const id = cleanText(input.id, 80);
