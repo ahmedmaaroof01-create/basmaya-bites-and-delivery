@@ -280,3 +280,10 @@ body:has(#finance:target) #restaurant-settings,
 body:has(#finance:target) #delivery-areas,
 body:has(#finance:target) #categories,
 body:has(#finance:target) #notifications { display: none; }
+
+/* The products workspace is the default admin landing section. */
+body:not(:has(#products:target, #restaurant-settings:target, #delivery-areas:target, #categories:target, #notifications:target, #finance:target)) #restaurant-settings,
+body:not(:has(#products:target, #restaurant-settings:target, #delivery-areas:target, #categories:target, #notifications:target, #finance:target)) #delivery-areas,
+body:not(:has(#products:target, #restaurant-settings:target, #delivery-areas:target, #categories:target, #notifications:target, #finance:target)) #categories,
+body:not(:has(#products:target, #restaurant-settings:target, #delivery-areas:target, #categories:target, #notifications:target, #finance:target)) #notifications,
+body:not(:has(#products:target, #restaurant-settings:target, #delivery-areas:target, #categories:target, #notifications:target, #finance:target)) #finance { display: none; }
