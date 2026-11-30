@@ -161,7 +161,7 @@ Deno.serve(async (req: Request) => {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض طلباتك", 401);
       const rows = await db(`city_food_orders?select=*,city_food_order_items(product_name,quantity,line_total,selected_options),city_food_order_status_events(previous_status,new_status,reason,created_at)&customer_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=100`);
-      return reply({ orders: rows || [] });
+      return reply({ orders: (rows || []).map((order: any) => ({ ...order, order_items: order.city_food_order_items || [] })) });
     }
 
     if (route === "reservations" && method === "GET") {
