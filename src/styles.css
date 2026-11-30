@@ -233,3 +233,18 @@
   .admin-page-header::after { animation: none !important; }
   .admin-catalog-table tbody tr, .admin-catalog-table button { transition: none !important; }
 }
+
+
+/* Customer/admin workspace: visible section navigation and intentional motion. */
+.admin-section-nav { position: sticky; top: 4rem; z-index: 25; padding: .75rem 0; background: color-mix(in oklch, var(--background) 92%, transparent); backdrop-filter: blur(14px); }
+.admin-section-nav a { border: 1px solid var(--border); transition: background-color .18s ease, border-color .18s ease, transform .18s ease; }
+@media (hover: hover) and (pointer: fine) { .admin-section-nav a:hover { border-color: var(--primary); transform: translateY(-1px); } }
+.rb-reveal { animation: mat3amkom-rise-in .55s cubic-bezier(.2,.7,.2,1) both; }
+.rb-reveal:nth-child(2) { animation-delay: 45ms; }
+.rb-reveal:nth-child(3) { animation-delay: 90ms; }
+.rb-reveal:nth-child(4) { animation-delay: 135ms; }
+.rb-reveal:nth-child(5) { animation-delay: 180ms; }
+.rb-card { overflow: hidden; transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease; }
+@media (hover: hover) and (pointer: fine) { .rb-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px oklch(0 0 0 / .22); } }
+@keyframes mat3amkom-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .rb-reveal { animation: none !important; } .rb-card { transition: none !important; } }
