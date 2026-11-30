@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
       const config = await settings();
       const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
       return reply({
-        restaurantName: String(config.restaurant_name || "ستي فود"),
+        restaurantName: String(config.restaurant_name || "مطعمكم"),
         trialMode: trial.enabled === true,
         syntheticDataOnly: trial.synthetic_data_only === true,
         deliveryFee: Number(config.delivery_fee_iqd || 0),
