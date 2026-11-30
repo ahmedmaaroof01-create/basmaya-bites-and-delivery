@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, CheckCircle2, Plus, QrCode, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { formatIQD } from "@/lib/pricing";\nimport { AdminGate } from "@/components/AdminGate";
+import { formatIQD } from "@/lib/pricing";
+import { AdminGate } from "@/components/AdminGate";
 import { AdminNav } from "@/components/AdminNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,7 +105,8 @@ function AdminReservations() {
     if (!cameraActive || !videoRef.current) return;
     const Detector = (window as any).BarcodeDetector;
     if (!Detector) return;
-    if (streamRef.current) videoRef.current.srcObject = streamRef.current;\n    const detector = new Detector({ formats: ["qr_code"] });
+    if (streamRef.current) videoRef.current.srcObject = streamRef.current;
+    const detector = new Detector({ formats: ["qr_code"] });
     let active = true;
     let timer = 0;
     const scan = async () => {
