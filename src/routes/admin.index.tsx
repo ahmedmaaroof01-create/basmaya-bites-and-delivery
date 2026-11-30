@@ -188,7 +188,9 @@ function AdminMenu() {
   async function saveCategory(event: React.FormEvent) {
     event.preventDefault(); setCategorySaving(true); setError("");
     try {
-      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim() || categoryDraft.name_ar.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
+      const normalizedSlug = categoryDraft.slug.trim().toLowerCase();
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) { setError("المعرّف يجب أن يكون بالإنجليزية الصغيرة والأرقام، مع شرطة وسطية اختيارياً (مثال: grilled-chicken)."); return; }
+      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: normalizedSlug, icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
       await adminRequest("admin/categories", categoryDraft.id ? "PATCH" : "POST", categoryDraft.id ? { ...payload, id: categoryDraft.id } : payload, token);
       setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true });
       await load();
@@ -312,8 +314,8 @@ function AdminMenu() {
         <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر. مثال: إضافة قسم المشويات وترتيبه في القائمة.</p></div><span className="text-2xl">🗂️</span></div>
         <form onSubmit={saveCategory} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div><Label htmlFor="category-name">اسم القسم</Label><Input id="category-name" required value={categoryDraft.name_ar} onChange={(event) => setCategoryDraft({ ...categoryDraft, name_ar: event.target.value })} placeholder="مثلاً: المشويات" /></div>
-          <div><Label htmlFor="category-slug">المعرّف (اختياري)</Label><Input id="category-slug" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value })} placeholder="grills" /></div>
-          <div><Label htmlFor="category-emoji">رمز القسم Emoji</Label><Input id="category-emoji" value={categoryDraft.icon_emoji} onChange={(event) => setCategoryDraft({ ...categoryDraft, icon_emoji: event.target.value })} maxLength={16} /></div>
+          <div><Label htmlFor="category-slug">المعرّف الإنجليزي</Label><Input id="category-slug" required dir="ltr" pattern="[a-z0-9]+(-[a-z0-9]+)*" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} placeholder="grilled-chicken" /><p className="mt-1 text-xs text-muted-foreground">ثابت ولا يتغير عند تعديل اسم القسم العربي.</p></div>
+          <div><Label htmlFor="category-emoji">رمز القسم Emoji</Label><Input id="category-emoji" value={categoryDraft.icon_emoji} onChange={(event) => setCategoryDraft({ ...categoryDraft, icon_emoji: event.target.value })} maxLength={16} /><div className="mt-2 flex flex-wrap gap-1" aria-label="رموز مقترحة">{["🍽️","🍔","🍗","🥪","🍕","🍟","🥗","🍰","🥤","☕","🥩","🍜"].map((emoji) => <button key={emoji} type="button" className="rounded-md border px-2 py-1 text-lg hover:bg-muted" aria-label={`اختيار ${emoji}`} onClick={() => setCategoryDraft({ ...categoryDraft, icon_emoji: emoji })}>{emoji}</button>)}</div></div>
           <div><Label htmlFor="category-order">ترتيب العرض</Label><Input id="category-order" type="number" min="0" value={categoryDraft.sort_order} onChange={(event) => setCategoryDraft({ ...categoryDraft, sort_order: Number(event.target.value) })} /></div>
           <div className="flex items-end gap-2"><Button type="submit" disabled={categorySaving}>{categorySaving ? "جارٍ الحفظ…" : categoryDraft.id ? "حفظ التعديل" : "إضافة القسم"}</Button>{categoryDraft.id && <Button type="button" variant="outline" onClick={() => setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true })}>إلغاء</Button>}</div>
         </form>
