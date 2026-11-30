@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatIQD } from "@/lib/pricing";
-import { getTrackingToken, trackOrder, type TrackingResult } from "@/lib/supabase-api";
+import { getTrackingToken, trackOrder, loadMyOrders, type TrackingResult } from "@/lib/supabase-api";
+import { supabase } from "@/integrations/supabase/client";
 import { STATUS_LABELS } from "@/lib/store";
 
 export const Route = createFileRoute("/track/$orderId")({
@@ -25,15 +26,31 @@ function TrackOrder() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let active = true;
-    const token = getTrackingToken(orderId);
-    if (!token) {
-      setError("رمز التتبع غير موجود على هذا الجهاز. ارجع إلى صفحة التتبع وأدخل الرمز الذي استلمته عند الطلب.");
-      setLoading(false);
-      return;
-    }
-    void trackOrder(orderId, token).then((result) => {
+    void (async () => {
+      // Prefer the customer's persistent device identity; retain token tracking
+      // for older guest orders and browsers without anonymous Auth enabled.
+      try {
+        const { data: session } = await supabase.auth.getSession();
+        if (session.session?.access_token) {
+          const result = await loadMyOrders();
+          const order = result.orders.find((item) => String(item.order_number) === String(orderId));
+          if (order) {
+            if (active) setData({
+              order: { order_number: order.order_number, status: order.status, total_iqd: order.total, admin_note: order.admin_note || undefined },
+              items: order.order_items.map((item) => ({ product_name_ar: item.product_name, quantity: item.quantity, line_total_iqd: item.line_total })),
+              events: (order.city_food_order_status_events || []).map((event) => ({ ...event, reason: event.reason || "" })),
+            });
+            return;
+          }
+        }
+      } catch {
+        // Fall through to the original private tracking token for legacy guest orders.
+      }
+      const token = getTrackingToken(orderId);
+      if (!token) throw new Error("لم نعثر على الطلب ضمن حساب هذا الجهاز، ولا يوجد رمز تتبع محفوظ للطلبات القديمة.");
+      const result = await trackOrder(orderId, token);
       if (active) setData(result);
-    }).catch((reason: unknown) => {
+    })().catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "تعذر تحميل حالة الطلب");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -51,8 +68,8 @@ function TrackOrder() {
   return (
     <div className="mx-auto grid max-w-4xl gap-6 px-4 py-10 md:grid-cols-2">
       <section className="rounded-lg border bg-card p-6">
-        <div className="text-sm text-muted-foreground">رقم الطلب</div>
-        <h1 className="text-2xl font-extrabold" dir="ltr">#{data.order.order_number}</h1>
+        <div className="text-sm text-muted-foreground">متابعة طلبك</div>
+        <h1 className="text-2xl font-extrabold">حالة الطلب الحالية</h1>
         <div className="mt-5 rounded-xl bg-secondary p-4">
           <div className="text-sm text-muted-foreground">الحالة الحالية</div>
           <div className="mt-1 text-lg font-bold">{STATUS_LABELS[status] || status}</div>

@@ -94,11 +94,28 @@ export async function loadStorefront(): Promise<StorefrontData> {
 }
 
 export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: string; total: number };
+
+// Give each browser installation a durable Supabase Auth identity. Anonymous Auth
+// sessions are persisted by supabase-js and let the server attach future orders to
+// the same customer without asking for an order number or tracking code.
+export async function ensureCustomerIdentity() {
+  const { data: current } = await supabase.auth.getSession();
+  if (current.session) return current.session;
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) {
+    // Keep guest checkout available if anonymous sign-ins are disabled in Supabase.
+    console.warn("Anonymous customer identity is unavailable; keeping secure guest tracking.", error.message);
+    return null;
+  }
+  return data.session;
+}
+
 export async function createOrder(input: {
   customerName: string; customerPhone: string; complex: string; block: string;
   building: string; apartment: string; notes: string; lines: CartLine[]; deliveryAreaId: string;
   latitude?: number; longitude?: number;
 }): Promise<CreatedOrder> {
+  await ensureCustomerIdentity();
   const { data: authData } = await supabase.auth.getSession();
   return functionRequest("orders", "POST", {
     customerName: input.customerName,
@@ -247,8 +264,14 @@ export async function deleteAdminTable(accessToken: string, id: string) {
   return adminRequest<{ ok: boolean }>("admin/tables", "DELETE", { id }, accessToken);
 }
 
+export type CustomerOrder = {
+  id: string; order_number: number; status: string; total: number; created_at: string;
+  admin_note?: string | null;
+  order_items: { product_name: string; quantity: number; line_total: number }[];
+  city_food_order_status_events?: { previous_status: string | null; new_status: string; reason: string; created_at: string }[];
+};
 export async function loadMyOrders() {
   const { data } = await supabase.auth.getSession();
-  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
-  return functionRequest<{ orders: { id: string; order_number: number; status: string; total: number; created_at: string; order_items: { product_name: string; quantity: number; line_total: number }[] }[] }>("my-orders", "GET", undefined, data.session.access_token);
+  if (!data.session?.access_token) throw new Error("هوية العميل غير متاحة على هذا الجهاز");
+  return functionRequest<{ orders: CustomerOrder[] }>("my-orders", "GET", undefined, data.session.access_token);
 }
