@@ -56,6 +56,13 @@ function AdminMenu() {
   const [financeTo, setFinanceTo] = useState(baghdadToday);
   const [expenseDraft, setExpenseDraft] = useState({ amount_iqd: 0, category: "تشغيل", description: "", expense_date: baghdadToday, payment_method: "cash" });
   const [expenseSaving, setExpenseSaving] = useState(false);
+  const [categoryDraft, setCategoryDraft] = useState({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: 0, is_active: true });
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [finance, setFinance] = useState<Finance>({ deliveredOrders: 0, deliveredRevenue: 0, paidRevenue: 0, outstandingRevenue: 0, expenseTotal: 0, operatingBalance: 0, expenses: [] });
+  const [financeFrom, setFinanceFrom] = useState(`${baghdadToday.slice(0, 7)}-01`);
+  const [financeTo, setFinanceTo] = useState(baghdadToday);
+  const [expenseDraft, setExpenseDraft] = useState({ amount_iqd: 0, category: "تشغيل", description: "", expense_date: baghdadToday, payment_method: "cash" });
+  const [expenseSaving, setExpenseSaving] = useState(false);
 
   async function load() {
     setLoading(true); setError("");
@@ -66,10 +73,12 @@ function AdminMenu() {
         adminRequest<Stats>("admin/stats", "GET", undefined, token),
         adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
         adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
+        adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
       ]);
       setProducts(p.products || []);
       setCategories(c.categories || []);
       setStats(s);
+      setFinance(financeData);
       setFinance(financeData);
       const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
       setSettings({
@@ -157,6 +166,40 @@ function AdminMenu() {
     try { await adminRequest("admin/finance", "DELETE", { id: expense.id }, token); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف المصروف"); }
   }
+\n
+  async function saveCategory(event: React.FormEvent) {
+    event.preventDefault(); setCategorySaving(true); setError("");
+    try {
+      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
+      await adminRequest("admin/categories", categoryDraft.id ? "PATCH" : "POST", categoryDraft.id ? { ...payload, id: categoryDraft.id } : payload, token);
+      setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true });
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حفظ القسم"); }
+    finally { setCategorySaving(false); }
+  }
+  function editCategory(category: Category) {
+    setCategoryDraft({ id: category.id, name_ar: category.name_ar, slug: category.slug, icon_emoji: category.icon_emoji || "🍽️", sort_order: category.sort_order || 0, is_active: category.is_active !== false });
+    document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" });
+  }
+  async function deleteCategory(category: Category) {
+    if (!window.confirm(`حذف القسم «${category.name_ar}»؟ يجب نقل منتجاته أولاً إن كانت مرتبطة به.`)) return;
+    try { await adminRequest("admin/categories", "DELETE", { id: category.id }, token); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف القسم؛ تحقق من المنتجات المرتبطة به"); }
+  }
+  async function saveExpense(event: React.FormEvent) {
+    event.preventDefault(); setExpenseSaving(true); setError("");
+    try {
+      await adminRequest("admin/finance", "POST", expenseDraft, token);
+      setExpenseDraft({ ...expenseDraft, amount_iqd: 0, description: "" });
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر تسجيل المصروف"); }
+    finally { setExpenseSaving(false); }
+  }
+  async function deleteExpense(expense: Expense) {
+    if (!window.confirm(`حذف المصروف ${formatIQD(Number(expense.amount_iqd))}؟`)) return;
+    try { await adminRequest("admin/finance", "DELETE", { id: expense.id }, token); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف المصروف"); }
+  }
 \n  async function remove(product: Product) {
     if (!window.confirm(`حذف المنتج «${product.name_ar}»؟`)) return;
     try {
@@ -197,6 +240,53 @@ function AdminMenu() {
           <div className="flex items-end"><Button type="submit" disabled={settingsSaving}>{settingsSaving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}</Button></div>
         </form>
         <p className="mt-3 text-xs text-primary">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
+      </section>
+
+      <section id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر.</p></div><span className="text-2xl">🗂️</span></div>
+        <form onSubmit={saveCategory} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div><Label htmlFor="category-name">اسم القسم</Label><Input id="category-name" required value={categoryDraft.name_ar} onChange={(event) => setCategoryDraft({ ...categoryDraft, name_ar: event.target.value })} placeholder="مثلاً: المشويات" /></div>
+          <div><Label htmlFor="category-slug">المعرّف (اختياري)</Label><Input id="category-slug" value={categoryDraft.slug} onChange={(event) => setCategoryDraft({ ...categoryDraft, slug: event.target.value })} placeholder="grills" /></div>
+          <div><Label htmlFor="category-emoji">رمز القسم Emoji</Label><Input id="category-emoji" value={categoryDraft.icon_emoji} onChange={(event) => setCategoryDraft({ ...categoryDraft, icon_emoji: event.target.value })} maxLength={16} /></div>
+          <div><Label htmlFor="category-order">ترتيب العرض</Label><Input id="category-order" type="number" min="0" value={categoryDraft.sort_order} onChange={(event) => setCategoryDraft({ ...categoryDraft, sort_order: Number(event.target.value) })} /></div>
+          <div className="flex items-end gap-2"><Button type="submit" disabled={categorySaving}>{categorySaving ? "جارٍ الحفظ…" : categoryDraft.id ? "حفظ التعديل" : "إضافة القسم"}</Button>{categoryDraft.id && <Button type="button" variant="outline" onClick={() => setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true })}>إلغاء</Button>}</div>
+        </form>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((category) => <div key={category.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
+            <div className="flex min-w-0 items-center gap-3"><span className="text-2xl">{category.icon_emoji || "🍽️"}</span><div className="min-w-0"><div className="truncate font-semibold">{category.name_ar}</div><div className="text-xs text-muted-foreground">{category.slug} · ترتيب {category.sort_order ?? 0}</div></div></div>
+            <div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label="تعديل القسم" onClick={() => editCategory(category)}><Pencil /></Button><Button type="button" size="icon" variant="ghost" aria-label="حذف القسم" onClick={() => void deleteCategory(category)}><Trash2 /></Button></div>
+          </div>)}
+        </div>
+      </section>
+      <section id="finance" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">المالية والتشغيل</h2><p className="text-xs text-muted-foreground">إيرادات الطلبات المسلّمة مقابل المصروفات المسجلة للفترة المحددة.</p></div><span className="text-2xl">📊</span></div>
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <div><Label htmlFor="finance-from">من</Label><Input id="finance-from" type="date" value={financeFrom} onChange={(event) => setFinanceFrom(event.target.value)} /></div>
+          <div><Label htmlFor="finance-to">إلى</Label><Input id="finance-to" type="date" value={financeTo} onChange={(event) => setFinanceTo(event.target.value)} /></div>
+          <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>تحديث التقرير</Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Stat label="إيراد الطلبات المسلّمة" value={formatIQD(finance.deliveredRevenue)} />
+          <Stat label="المبالغ المسجلة كمقبوضة" value={formatIQD(finance.paidRevenue)} />
+          <Stat label="مبالغ مسلّمة غير مقفلة مالياً" value={formatIQD(finance.outstandingRevenue)} />
+          <Stat label="المصروفات المسجلة" value={formatIQD(finance.expenseTotal)} />
+          <Stat label="الرصيد التشغيلي التقديري" value={formatIQD(finance.operatingBalance)} />
+          <Stat label="عدد الطلبات المسلّمة" value={String(finance.deliveredOrders)} />
+        </div>
+        <p className="my-3 text-xs text-muted-foreground">الرصيد التشغيلي التقديري = قيمة الطلبات المسلّمة ناقص المصروفات المدخلة. لا يمثل صافي الربح المحاسبي؛ تكلفة المواد والرواتب والعمولات غير محتسبة ما لم تُسجّل كمصروفات.</p>
+        <form onSubmit={saveExpense} className="mt-5 grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div><Label htmlFor="expense-amount">قيمة المصروف (د.ع)</Label><Input id="expense-amount" type="number" min="1" required value={expenseDraft.amount_iqd || ""} onChange={(event) => setExpenseDraft({ ...expenseDraft, amount_iqd: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="expense-category">التصنيف</Label><select id="expense-category" value={expenseDraft.category} onChange={(event) => setExpenseDraft({ ...expenseDraft, category: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value="تشغيل">تشغيل</option><option value="مواد غذائية">مواد غذائية</option><option value="تغليف">تغليف</option><option value="توصيل">توصيل</option><option value="رواتب">رواتب</option><option value="صيانة">صيانة</option><option value="تسويق">تسويق</option><option value="أخرى">أخرى</option></select></div>
+          <div><Label htmlFor="expense-date">التاريخ</Label><Input id="expense-date" type="date" required value={expenseDraft.expense_date} onChange={(event) => setExpenseDraft({ ...expenseDraft, expense_date: event.target.value })} /></div>
+          <div><Label htmlFor="expense-description">البيان</Label><Input id="expense-description" value={expenseDraft.description} onChange={(event) => setExpenseDraft({ ...expenseDraft, description: event.target.value })} placeholder="تفاصيل المصروف" /></div>
+          <div className="flex items-end"><Button type="submit" className="w-full" disabled={expenseSaving}>{expenseSaving ? "جارٍ التسجيل…" : "تسجيل المصروف"}</Button></div>
+        </form>
+        <div className="mt-4 overflow-x-auto rounded-lg border">
+          <table className="w-full text-sm"><thead className="bg-muted text-right"><tr><th className="p-3">التاريخ</th><th className="p-3">التصنيف</th><th className="p-3">البيان</th><th className="p-3">المبلغ</th><th className="p-3">إجراء</th></tr></thead>
+            <tbody>{finance.expenses.map((expense) => <tr key={expense.id} className="border-t"><td className="p-3" dir="ltr">{expense.expense_date}</td><td className="p-3">{expense.category}</td><td className="p-3">{expense.description || "—"}</td><td className="p-3 font-semibold">{formatIQD(Number(expense.amount_iqd))}</td><td className="p-3"><Button type="button" size="icon" variant="ghost" aria-label="حذف المصروف" onClick={() => void deleteExpense(expense)}><Trash2 /></Button></td></tr>)}</tbody>
+          </table>
+          {finance.expenses.length === 0 && <p className="p-5 text-center text-sm text-muted-foreground">لا توجد مصروفات مسجلة لهذه الفترة.</p>}
+        </div>
       </section>
 
       <section id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
