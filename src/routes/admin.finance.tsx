@@ -33,7 +33,7 @@ const row = (values: unknown[]) => `<Row>${values.map((value) => typeof value ==
 function workbookXml(report: Finance) {
   const orderRows = [
     row(["رقم الطلب","التاريخ","العميل","الهاتف","العنوان","حالة الطلب","حالة الدفع","طريقة الدفع","المجموع الفرعي","التوصيل","الخصم","الإجمالي","المصدر","ملاحظات العميل","ملاحظات الإدارة"]),
-    ...report.orders.map((o) => row([o.order_number,dateTime(o.created_at),o.customer_name,o.customer_phone,o.address_text,statusLabel[o.status] || o.status,paymentLabel[o.payment_status] || o.payment_status,o.payment_method,o.subtotal,o.delivery_fee,o.discount,o.total,o.source,o.customer_note || "",o.admin_note || ""]))
+    ...report.orders.map((o) => row([o.order_number,dateTime(o.created_at),o.customer_name,o.customer_phone,o.address_text,statusLabel[o.status] || o.status,paymentLabel[o.payment_status] || o.payment_status,o.payment_method,Number(o.subtotal),Number(o.delivery_fee),Number(o.discount),Number(o.total),o.source,o.customer_note || "",o.admin_note || ""]))
   ].join("");
   const itemRows = [
     row(["رقم الطلب","اسم المنتج","الكمية","سعر الوحدة","الإجمالي","الخيارات"]),
@@ -88,7 +88,7 @@ function FinanceCenter() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = `مطعمكم-تقرير-مالي-${report.from}-الى-${report.to}.xls`;
-    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function toggleOrder(id: string) { setExpanded((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]); }
   const stats = report ? [
