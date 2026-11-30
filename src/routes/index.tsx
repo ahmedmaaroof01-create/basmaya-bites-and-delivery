@@ -8,6 +8,7 @@ import type { MenuItem } from "@/lib/menu-data";
 import { formatIQD } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import { ItemDialog } from "@/components/ItemDialog";
+import { SafeImage } from "@/components/SafeImage";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -69,8 +70,8 @@ function Index() {
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item) => (
           <Button variant="outline" key={item.id} disabled={!item.available} onClick={() => setSelected(item)}
-            className="storefront-product rb-card group h-auto whitespace-normal flex items-stretch gap-4 rounded-lg border bg-card p-4 text-right transition disabled:opacity-50">
-            <div className="size-24 shrink-0 overflow-hidden rounded-md bg-secondary transition group-hover:scale-[1.02]">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">لا توجد صورة</div>}</div>
+            className="storefront-product rb-card rb-reveal group h-auto whitespace-normal flex items-stretch gap-4 rounded-lg border bg-card p-4 text-right transition disabled:opacity-50">
+            <div className="size-24 shrink-0 overflow-hidden rounded-md bg-secondary transition group-hover:scale-[1.02]"><SafeImage src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /></div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2">
                 <h3 className="truncate font-bold">{item.name}</h3>

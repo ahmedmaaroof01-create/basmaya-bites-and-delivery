@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { actions, useStore } from "@/lib/store";
 import { formatIQD } from "@/lib/pricing";
 import { PushNotificationSettings } from "@/components/PushNotificationSettings";
+import { SafeImage } from "@/components/SafeImage";
 import { createReservation, getReservationQrImage, loadCustomerReservations, requestCustomerOtp, verifyCustomerOtp, loadMyOrders, type ReservationRecord } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/reservations")({
@@ -200,19 +201,19 @@ function ReservationsPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">حجز الطاولات والطلب المسبق</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك.</p></div>
+        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">الحجوزات والطلبات المسبقة</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك.</p></div>
         <Button type="button" variant="outline" onClick={() => void signOut()}><LogOut className="ml-2 size-4" /> تسجيل الخروج</Button>
       </header>
       <div className="mb-6"><PushNotificationSettings /></div>
       <div className="mb-6 flex gap-2 border-b">
-        <Button variant={activeTab === "new" ? "default" : "ghost"} onClick={() => setActiveTab("new")}>حجز جديد</Button>
+        <Button variant={activeTab === "new" ? "default" : "ghost"} onClick={() => setActiveTab("new")}>حجز طاولة</Button>
         <Button variant={activeTab === "history" ? "default" : "ghost"} onClick={() => { setActiveTab("history"); void refreshReservations(); }}>حجوزاتي</Button>
         <Button variant={activeTab === "orders" ? "default" : "ghost"} onClick={() => { setActiveTab("orders"); void refreshOrders(); }}>طلباتي</Button>
       </div>
       {activeTab === "new" ? (
         <form onSubmit={submitReservation} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-6">
-            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <section className="rb-reveal rounded-2xl border bg-card p-5 sm:p-6">
               <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><CalendarDays className="size-5 text-primary" /> تفاصيل الحجز</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><Label htmlFor="reservation-name">الاسم</Label><Input id="reservation-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required /></div>
@@ -224,15 +225,15 @@ function ReservationsPage() {
               </div>
               <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز.</p>
             </section>
-            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <section className="rb-reveal rounded-2xl border bg-card p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><Utensils className="size-5 text-primary" /> اختر الطعام مسبقاً</h2><span className="text-xs text-muted-foreground">{selectedItems.length} أصناف</span></div>
               {catalogStatus === "loading" && <p className="py-6 text-center text-sm text-muted-foreground">جارٍ تحميل القائمة…</p>}
               {catalogStatus === "error" && <p className="py-6 text-center text-sm text-destructive">تعذر تحميل القائمة حالياً.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {menu.filter((item) => item.available).map((item) => {
                   const quantity = quantities[item.id] || 0;
-                  return <article key={item.id} className={`flex gap-3 rounded-xl border p-3 transition-colors ${quantity ? "border-primary/60 bg-primary/5" : "border-border"}`}>
-                    <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} loading="lazy" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-2xl">🍽️</div>}</div>
+                  return <article key={item.id} className={`rb-card flex gap-3 rounded-xl border p-3 transition-colors ${quantity ? "border-primary/60 bg-primary/5" : "border-border"}`}>
+                    <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted"><SafeImage src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /></div>
                     <div className="min-w-0 flex-1"><h3 className="font-bold">{item.name}</h3><p className="mt-1 text-sm text-primary">{formatIQD(item.price)}</p>
                       {item.sizes.length > 0 && <select aria-label={`الحجم ${item.name}`} value={sizes[item.id] || "regular"} onChange={(event) => setSizes((current) => ({ ...current, [item.id]: event.target.value as "regular" | "large" }))} className="mt-2 h-8 w-full rounded-md border bg-background px-2 text-xs"><option value="regular">عادي</option><option value="large">كبير</option></select>}
                       <div className="mt-2 flex items-center gap-2"><Button type="button" size="icon" variant="outline" className="size-7" disabled={quantity === 0} onClick={() => setQuantities((current) => ({ ...current, [item.id]: Math.max(0, quantity - 1) }))}>−</Button><span className="min-w-5 text-center text-sm tabular-nums">{quantity}</span><Button type="button" size="icon" variant="outline" className="size-7" onClick={() => setQuantities((current) => ({ ...current, [item.id]: Math.min(30, quantity + 1) }))}>+</Button></div>
@@ -247,7 +248,7 @@ function ReservationsPage() {
             <div className="mt-4 flex justify-between text-sm"><span className="text-muted-foreground">عدد الأشخاص</span><span>{partySize}</span></div>
             <div className="mt-2 flex justify-between text-sm"><span className="text-muted-foreground">الأصناف المختارة</span><span>{selectedItems.reduce((sum, item) => sum + quantities[item.id], 0)}</span></div>
             <div className="mt-4 border-t pt-4"><div className="flex justify-between font-bold"><span>قيمة الطعام المسبق</span><span>{formatIQD(subtotal)}</span></div><p className="mt-2 text-xs leading-6 text-muted-foreground">هذه قيمة تقديرية للأصناف المختارة، وليست إثبات دفع. يتم تأكيد أي رسوم أو دفعات إضافية من المطعم.</p></div>
-            <Button type="submit" className="mt-5 w-full" disabled={saving || !startsAt}>{saving ? "جارٍ إرسال الحجز…" : "إرسال طلب الحجز"}</Button>
+            <Button type="submit" className="mt-5 w-full" disabled={saving || !startsAt}>{saving ? "جارٍ إرسال الحجز…" : "تأكيد الحجز"}</Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">سيظهر رمز QR بعد موافقة المطعم على الحجز.</p>
           </aside>
         </form>
