@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatIQD } from "@/lib/pricing";
 import { getTrackingToken, trackOrder, loadMyOrders, type TrackingResult } from "@/lib/supabase-api";
+import { supabase } from "@/integrations/supabase/client";
 import { STATUS_LABELS } from "@/lib/store";
 
 export const Route = createFileRoute("/track/$orderId")({
@@ -29,7 +30,7 @@ function TrackOrder() {
       // Prefer the customer's persistent device identity; retain token tracking
       // for older guest orders and browsers without anonymous Auth enabled.
       try {
-        const { data: session } = await (await import("@/integrations/supabase/client")).supabase.auth.getSession();
+        const { data: session } = await supabase.auth.getSession();
         if (session.session?.access_token) {
           const result = await loadMyOrders();
           const order = result.orders.find((item) => String(item.order_number) === String(orderId));
