@@ -6,9 +6,9 @@ export function AdminNav() {
     <div className="mb-6 flex gap-2 border-b pb-3">
       <Link to="/admin" activeOptions={{ exact: true }} className={cls} activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>القائمة</Link>
       <Link to="/admin/orders" className={cls} activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>الطلبات</Link>
-      <a href="#categories" className={cls}>الأقسام</a>
-      <a href="#delivery-areas" className={cls}>التوصيل</a>
-      <a href="#finance" className={cls}>المالية</a>
+      <a href="/admin#categories" className={cls}>الأقسام</a>
+      <a href="/admin#delivery-areas" className={cls}>التوصيل</a>
+      <a href="/admin#finance" className={cls}>المالية</a>
     </div>
   );
 }
