@@ -7,8 +7,12 @@ import { STATUS_LABELS } from "@/lib/store";
 
 export const Route = createFileRoute("/track/$orderId")({
   head: ({ params }) => ({ meta: [
-    { title: `تتبع الطلب ${params.orderId} | مطعمكم` },
-    { name: "description", content: "حالة طلبك من مطعمكم." },
+    { title: `تتبع الطلب ${params.orderId} | ستي فود` },
+    { name: "description", content: "حالة طلبك من ستي فود." },
+    { property: "og:title", content: "حالة الطلب | ستي فود بسماية" },
+    { property: "og:description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
   ] }),
   component: TrackOrder,
@@ -46,7 +50,7 @@ function TrackOrder() {
   const status = data.order.status as keyof typeof STATUS_LABELS;
   return (
     <div className="mx-auto grid max-w-4xl gap-6 px-4 py-10 md:grid-cols-2">
-      <section className="rounded-2xl border bg-card p-6">
+      <section className="rounded-lg border bg-card p-6">
         <div className="text-sm text-muted-foreground">رقم الطلب</div>
         <h1 className="text-2xl font-extrabold" dir="ltr">#{data.order.order_number}</h1>
         <div className="mt-5 rounded-xl bg-secondary p-4">
@@ -65,7 +69,7 @@ function TrackOrder() {
           ))}
         </ol>
       </section>
-      <section className="rounded-2xl border bg-card p-6">
+      <section className="rounded-lg border bg-card p-6">
         <h2 className="font-bold">تفاصيل الطلب</h2>
         <ul className="mt-3 space-y-2 text-sm">
           {data.items.map((item, index) => <li key={index} className="flex justify-between gap-2"><span>{item.quantity}× {item.product_name_ar}</span><span>{formatIQD(Number(item.line_total_iqd))}</span></li>)}

@@ -1,14 +1,15 @@
 import { Check, ChefHat, Bike, PackageCheck, ClipboardCheck } from "lucide-react";
-import { STATUS_FLOW, STATUS_LABELS, type Order } from "@/lib/store";
+import { STATUS_FLOW, STATUS_LABELS, type OrderStatus } from "@/lib/store";
 
-const icons = { received: ClipboardCheck, preparing: ChefHat, on_the_way: Bike, delivered: PackageCheck };
+const icons = { pending: ClipboardCheck, confirmed: ClipboardCheck, preparing: ChefHat, out_for_delivery: Bike, delivered: PackageCheck };
+type Order = { status: OrderStatus; history: { status: OrderStatus; at: string }[] };
 
 export function StatusTimeline({ order }: { order: Order }) {
   const current = STATUS_FLOW.indexOf(order.status);
   return (
     <ol className="space-y-0">
       {STATUS_FLOW.map((s, i) => {
-        const Icon = icons[s as keyof typeof icons];
+        const Icon = icons[s as keyof typeof icons] || ClipboardCheck;
         const done = i <= current;
         const at = order.history.find((h) => h.status === s)?.at;
         return (

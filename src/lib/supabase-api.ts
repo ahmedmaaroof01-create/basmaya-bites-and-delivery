@@ -1,8 +1,9 @@
+import { supabase } from "@/integrations/supabase/client";
 import type { Category, MenuItem } from "./menu-data";
 import type { CartLine } from "./pricing";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, "");
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"]?.replace(/\/$/, "");
+const SUPABASE_KEY = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_ANON_KEY"];
 const FUNCTION_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/city-food-api` : "";
 
 function config() {
@@ -37,7 +38,7 @@ async function functionRequest<T>(route: string, method = "GET", body?: unknown,
   const response = await fetch(`${FUNCTION_URL}/${route}`, {
     method,
     headers: {
-      apikey: SUPABASE_KEY!,
+      apikey: config().key,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
@@ -54,9 +55,9 @@ const categoryEmoji: Record<string, string> = {
 
 type CategoryRow = { id: string; slug: string; name_ar: string; sort_order: number };
 type ProductRow = {
-  id: string; name_ar: string; description_ar: string | null; price_iqd: number | string;
+  id: string; name_ar: string; description_ar: string | null; price_iqd: number | string | null; base_price: number | string;
   large_price_iqd: number | string | null; is_available: boolean; image_path: string | null;
-  category_slug: string | null; sort_order: number;
+  category_id: string | null; sort_order: number; image_url: string | null;
 };
 type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string };
 
@@ -64,23 +65,23 @@ export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliver
 
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas, configData] = await Promise.all([
-    request<CategoryRow[]>("/rest/v1/categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
-    request<ProductRow[]>("/rest/v1/products?select=id,name_ar,description_ar,price_iqd,large_price_iqd,is_available,image_path,category_slug,sort_order&is_available=eq.true&order=sort_order.asc"),
+    request<CategoryRow[]>("/rest/v1/city_food_categories?select=id,slug,name_ar,sort_order&is_active=eq.true&order=sort_order.asc"),
+    request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
     request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
     functionRequest<{ trialMode: boolean; syntheticDataOnly: boolean; deliveryFee: number; freeDeliveryThreshold: number }>("storefront-config"),
   ]);
   const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: categoryEmoji[c.slug] || "🍽️" }));
   const menu: MenuItem[] = products.map((p) => {
-    const price = Number(p.price_iqd || 0);
+    const price = Number(p.price_iqd ?? p.base_price ?? 0);
     const large = p.large_price_iqd == null ? null : Number(p.large_price_iqd);
     return {
       id: p.id,
-      categoryId: p.category_slug || "other",
+      categoryId: cats.find((c) => c.id === p.category_id)?.slug || "other",
       name: p.name_ar,
       description: p.description_ar || "",
       price,
-      emoji: categoryEmoji[p.category_slug] || "🍽️",
-      imageUrl: p.image_path || undefined,
+      emoji: categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
+      ...((p.image_path || p.image_url) ? { imageUrl: p.image_path || p.image_url || "" } : {}),
       available: p.is_available === true,
       sizes: large !== null && large > price
         ? [{ id: "regular", label: "عادي", priceDelta: 0 }, { id: "large", label: "كبير", priceDelta: large - price }]
@@ -146,7 +147,10 @@ export async function bootstrapAdmin(accessToken: string) {
 }
 
 export async function adminRequest<T>(route: string, method: string, body: unknown, accessToken: string) {
-  return functionRequest<T>(route, method, body, accessToken);
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token || accessToken;
+  if (!token) throw new Error("يلزم التحقق من حساب المدير لإدارة الطلبات الخاصة");
+  return functionRequest<T>(route, method, body, token);
 }
 
 const TRACKING_KEY = "mat3amkom-tracking-v1";

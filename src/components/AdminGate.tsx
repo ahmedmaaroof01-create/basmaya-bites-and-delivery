@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +8,7 @@ import {
 } from "@/lib/supabase-api";
 
 const OWNER_EMAIL = "ahmed.maaroof01@gmail.com";
-const TEMP_ADMIN_OPEN = import.meta.env.VITE_TEMP_ADMIN_OPEN === "true";
+
 
 export function AdminGate({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState("");
@@ -18,15 +19,18 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (TEMP_ADMIN_OPEN) return;
-    const existing = getAdminAccessToken();
-    if (!existing) return;
     let active = true;
-    void bootstrapAdmin(existing).then(() => {
-      if (active) setAccessToken(existing);
-    }).catch(() => {
-      clearAdminAccessToken();
-      if (active) setError("انتهت جلسة الإدارة. سجّل الدخول مجدداً.");
+    void supabase.auth.getSession().then(async ({ data }) => {
+      const existing = data.session?.access_token || getAdminAccessToken();
+      if (!existing) return;
+      try {
+        await bootstrapAdmin(existing);
+        saveAdminAccessToken(existing);
+        if (active) setAccessToken(existing);
+      } catch {
+        clearAdminAccessToken();
+        if (active) setError("انتهت جلسة الإدارة. تحقق من الحساب مجدداً.");
+      }
     });
     return () => { active = false; };
   }, []);
@@ -46,6 +50,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
     setBusy(true); setError("");
     try {
       const session = await verifyAdminCode(email.trim().toLowerCase(), code.trim());
+      const { error: sessionError } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+      if (sessionError) throw sessionError;
       await bootstrapAdmin(session.access_token);
       saveAdminAccessToken(session.access_token);
       setAccessToken(session.access_token);
@@ -54,12 +60,12 @@ export function AdminGate({ children }: { children: ReactNode }) {
     } finally { setBusy(false); }
   }
 
-  if (TEMP_ADMIN_OPEN || accessToken) return <>{children}</>;
+  if (accessToken) return <>{children}</>;
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
-      <section className="rounded-2xl border bg-card p-6">
-        <h1 className="text-xl font-bold">دخول إدارة مطعمكم</h1>
+      <section className="rounded-lg border bg-card p-6">
+        <h1 className="text-xl font-bold">دخول إدارة ستي فود</h1>
         <p className="mt-2 text-sm text-muted-foreground">الدخول برمز يُرسل إلى بريد المالك. لا تمنح هذه الخطوة صلاحية الإدارة إلا للبريد الموثق والمصرح به على الخادم.</p>
         <div className="mt-5 space-y-3">
           <div>

@@ -1,7 +1,8 @@
+import { authorizeAdmin } from "./access.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const BASE = `${SUPABASE_URL}/rest/v1`;
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -62,7 +63,7 @@ async function settings() {
 }
 async function getProducts(ids: string[]) {
   const filter = ids.map((id) => `"${id}"`).join(",");
-  return await db(`city_food_products?select=id,name_ar,price_iqd,large_price_iqd,is_available,image_path,category_id&id=in.(${encodeURIComponent(filter)})`);
+  return await db(`city_food_products?select=id,name_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,category_id&id=in.(${encodeURIComponent(filter)})`);
 }
 
 
@@ -80,18 +81,11 @@ async function authenticatedUser(req: Request) {
   try { return await response.json(); } catch { return null; }
 }
 
-// Temporary unauthenticated admin window requested by the owner.
- // This is enforced server-side and expires automatically; remove after owner bootstrap.
-const TEMP_ADMIN_OPEN_UNTIL = Date.parse("2026-11-30T23:59:59Z");
-function isTemporaryAdminWindowOpen() {
-  return Number.isFinite(TEMP_ADMIN_OPEN_UNTIL) && Date.now() < TEMP_ADMIN_OPEN_UNTIL;
-}
-
 async function isCityFoodAdmin(req: Request) {
-  const user = await authenticatedUser(req);
-  if (!user?.id) return false;
-  const rows = await db(`city_food_admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`);
-  return Array.isArray(rows) && rows.some((row: any) => row.user_id === user.id);
+  return authorizeAdmin(req, authenticatedUser, async (userId) => {
+    const rows = await db(`city_food_admins?select=user_id&user_id=eq.${encodeURIComponent(userId)}&limit=1`);
+    return Array.isArray(rows) && rows.some((row: { user_id: string }) => row.user_id === userId);
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -103,7 +97,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (route.startsWith("admin/") && route !== "admin/bootstrap") {
-      if (!isTemporaryAdminWindowOpen() && !(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
+      if (!(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
     }
     if (route === "health" && method === "GET") {
       return reply({ ok: true, project: "MAT3AMKOM" });
@@ -126,7 +120,7 @@ Deno.serve(async (req: Request) => {
       const config = await settings();
       const trial = config.trial_mode && typeof config.trial_mode === "object" ? config.trial_mode : {};
       return reply({
-        restaurantName: String(config.restaurant_name || "مطعمكم"),
+        restaurantName: String(config.restaurant_name || "ستي فود"),
         trialMode: trial.enabled === true,
         syntheticDataOnly: trial.synthetic_data_only === true,
         deliveryFee: Number(config.delivery_fee_iqd || 0),
@@ -158,7 +152,7 @@ Deno.serve(async (req: Request) => {
         const quantity = Math.max(1, Math.min(20, Math.floor(Number(item.quantity) || 1)));
         const size = item.size === "large" ? "large" : "regular";
         if (!product || product.is_available !== true) return fail("أحد المنتجات غير متاح حالياً");
-        const price = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : product.price_iqd);
+        const price = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : (product.price_iqd ?? product.base_price));
         if (!Number.isSafeInteger(price) || price < 0) return fail("سعر أحد المنتجات غير صالح", 409);
         subtotal += price * quantity;
         normalized.push({ product_id: product.id, product_name: product.name_ar, unit_price: price, quantity, selected_options: [{ size }], line_total: price * quantity });
@@ -271,7 +265,7 @@ Deno.serve(async (req: Request) => {
           const quantity = Math.max(1, Math.min(30, Math.floor(Number(item.quantity) || 1)));
           const size = item.size === "large" ? "large" : "regular";
           if (!product || product.is_available !== true) return fail("أحد الأصناف غير متاح");
-          const unit = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : product.price_iqd);
+          const unit = Number(size === "large" && product.large_price_iqd != null ? product.large_price_iqd : (product.price_iqd ?? product.base_price));
           if (!Number.isSafeInteger(unit) || unit < 0) return fail("سعر غير صالح");
           proposed.push({ product_id: product.id, product_name: product.name_ar, unit_price: unit, quantity, selected_options: [{ size }], line_total: unit * quantity });
         }
@@ -305,7 +299,7 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true });
     }
     if (route === "admin/products" && method === "GET") {
-      const rows = await db("products?select=*&order=sort_order.asc,id.asc");
+      const rows = await db("city_food_products?select=*&order=sort_order.asc,id.asc");
       return reply({ products: rows });
     }
     if (route === "admin/products" && ["POST", "PATCH"].includes(method)) {
@@ -336,7 +330,7 @@ Deno.serve(async (req: Request) => {
       await db(`city_food_categories?id=eq.${id}`, { method: "DELETE" });
       return reply({ ok: true });
     }
-    if (route === "admin/categories" && method === "GET") return reply({ categories: await db("categories?select=*&order=sort_order.asc,id.asc") });
+    if (route === "admin/categories" && method === "GET") return reply({ categories: await db("city_food_categories?select=*&order=sort_order.asc,id.asc") });
     if (route === "admin/categories" && ["POST", "PATCH"].includes(method)) {
       const input = await body(req);
       const record = { name_ar: cleanText(input.name_ar ?? input.name, 100), slug: cleanText(input.slug ?? input.name_ar, 80).toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, "-"), sort_order: Math.max(0, Math.floor(Number(input.sort_order) || 0)), is_active: input.is_active !== false };

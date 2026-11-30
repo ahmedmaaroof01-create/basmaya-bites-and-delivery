@@ -40,3 +40,8 @@ use the editor.
 - Keep `trial_mode` enabled until the owner completes OTP bootstrap, confirms the support phone and passes end-to-end order/admin/tracking checks.
 - Keep Lovable project metadata and its Vite integration until the hosting/editor workflow is intentionally replaced.
 - PWA metadata and icons live in `public/manifest.webmanifest` and `public/*icon*.png`; validate all referenced files when changing them.
+
+## Implementation conventions
+- Keep the existing city-food-api boundary for restaurant operations; require verified Supabase identity and city_food_admins membership with no time-based bypass. This preserves private orders.
+- Use the Supabase SDK session for refreshable admin access; a cached bearer is only a legacy fallback, never proof of authorization. This avoids repeated OTP prompts.
+- Keep React Bits word-level effects in a browser-safe component with motion reduction and SSR-visible text. This preserves Arabic shaping and accessible rendering.

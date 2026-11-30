@@ -19,7 +19,12 @@ const statuses: OrderStatus[] = ["pending", "confirmed", "modified", "preparing"
 
 export const Route = createFileRoute("/admin/orders")({
   head: () => ({ meta: [
-    { title: "الطلبات الواردة | مطعمكم" },
+    { title: "الطلبات الواردة | ستي فود" },
+    { property: "og:title", content: "الطلبات الواردة | ستي فود بسماية" },
+    { property: "og:description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
     { name: "robots", content: "noindex" },
   ] }),
   component: () => <AdminGate><AdminOrders /></AdminGate>,
@@ -61,18 +66,18 @@ function AdminOrders() {
       <AdminNav />
       <div className="mb-4 flex gap-2 overflow-x-auto">
         {(["all", ...statuses] as const).map((status) => (
-          <button key={status} onClick={() => setFilter(status)} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${filter === status ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
+          <Button variant="outline" key={status} onClick={() => setFilter(status)} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${filter === status ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}>
             {status === "all" ? "الكل" : STATUS_LABELS[status]}
-          </button>
+          </Button>
         ))}
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading ? <p className="py-10 text-center text-muted-foreground">جارٍ تحميل الطلبات…</p> : shown.length === 0 ? (
-        <p className="rounded-2xl border bg-card p-10 text-center text-muted-foreground">لا توجد طلبات في هذا التصنيف.</p>
+        <p className="rounded-lg border bg-card p-10 text-center text-muted-foreground">لا توجد طلبات في هذا التصنيف.</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {shown.map((order) => (
-            <article key={order.id} className="rounded-2xl border bg-card p-5">
+            <article key={order.id} className="rounded-lg border bg-card p-5">
               <div className="flex items-start justify-between gap-3">
                 <div><div className="text-xs text-muted-foreground">طلب رقم</div><h2 className="text-xl font-extrabold" dir="ltr">#{order.order_number}</h2><div className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString("ar-IQ")}</div></div>
                 <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold">{STATUS_LABELS[order.status] || order.status}</span>

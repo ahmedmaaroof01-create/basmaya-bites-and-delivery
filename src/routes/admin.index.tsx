@@ -23,7 +23,12 @@ const blank: Omit<Product, "id"> = { category_id: "", name_ar: "", description_a
 
 export const Route = createFileRoute("/admin/")({
   head: () => ({ meta: [
-    { title: "إدارة القائمة | مطعمكم" },
+    { title: "إدارة القائمة | ستي فود" },
+    { property: "og:title", content: "إدارة القائمة | ستي فود بسماية" },
+    { property: "og:description", content: "إدارة قائمة ستي فود وإعدادات التوصيل في بسماية." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "description", content: "إدارة قائمة ستي فود وإعدادات التوصيل في بسماية." },
     { name: "robots", content: "noindex" },
   ] }),
   component: () => <AdminGate><AdminMenu /></AdminGate>,
@@ -39,7 +44,7 @@ function AdminMenu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState({ restaurant_name: "مطعمكم", support_phone: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
+  const [settings, setSettings] = useState({ restaurant_name: "ستي فود", support_phone: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
   const [settingsSaving, setSettingsSaving] = useState(false);
 
   async function load() {
@@ -56,11 +61,11 @@ function AdminMenu() {
       setStats(s);
       const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
       setSettings({
-        restaurant_name: String(values.restaurant_name || "مطعمكم"),
-        support_phone: String(values.support_phone || ""),
-        delivery_fee_iqd: Number(values.delivery_fee_iqd || 0),
-        free_delivery_threshold_iqd: Number(values.free_delivery_threshold_iqd || 0),
-        minimum_order_iqd: Number(values.minimum_order_iqd || 0),
+        restaurant_name: String(values["restaurant_name"] || "ستي فود"),
+        support_phone: String(values["support_phone"] || ""),
+        delivery_fee_iqd: Number(values["delivery_fee_iqd"] || 0),
+        free_delivery_threshold_iqd: Number(values["free_delivery_threshold_iqd"] || 0),
+        minimum_order_iqd: Number(values["minimum_order_iqd"] || 0),
       });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "تعذر تحميل بيانات الإدارة");
@@ -85,7 +90,7 @@ function AdminMenu() {
     event.preventDefault(); setSaving(true); setError("");
     try {
       await adminRequest("admin/products", editing ? "PATCH" : "POST", editing ? { ...form, id: editing.id } : form, token);
-      setEditing(null); await load();
+      setEditing(null); setForm(blank); await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "تعذر حفظ المنتج");
     } finally { setSaving(false); }
@@ -127,7 +132,7 @@ function AdminMenu() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-bold">إدارة مطعمكم</h1>
+      <h1 className="mb-4 text-2xl font-bold">إدارة ستي فود</h1>
       <AdminNav />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="إجمالي الطلبات" value={String(stats.totalOrders)} />
@@ -135,7 +140,7 @@ function AdminMenu() {
         <Stat label="بانتظار التأكيد" value={String(stats.pending)} />
         <Stat label="إيراد الطلبات المسلّمة اليوم" value={formatIQD(stats.todayRevenue)} />
       </div>
-      <section className="mb-8 rounded-2xl border bg-card p-5">
+      <section className="mb-8 border-y py-5">
         <h2 className="mb-4 font-bold">إعدادات المطعم والتوصيل</h2>
         <form onSubmit={saveSettings} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><Label htmlFor="restaurant-name">اسم المطعم</Label><Input id="restaurant-name" value={settings.restaurant_name} onChange={(event) => setSettings({ ...settings, restaurant_name: event.target.value })} required /></div>
@@ -145,7 +150,7 @@ function AdminMenu() {
           <div><Label htmlFor="minimum-order">الحد الأدنى للطلب (د.ع)</Label><Input id="minimum-order" type="number" min="0" value={settings.minimum_order_iqd} onChange={(event) => setSettings({ ...settings, minimum_order_iqd: Number(event.target.value) })} /></div>
           <div className="flex items-end"><Button type="submit" disabled={settingsSaving}>{settingsSaving ? "جارٍ الحفظ…" : "حفظ الإعدادات"}</Button></div>
         </form>
-        <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
+        <p className="mt-3 text-xs text-primary">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
       </section>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-bold">قائمة المنتجات ({products.length})</h2>
@@ -153,7 +158,7 @@ function AdminMenu() {
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading ? <p className="py-10 text-center text-muted-foreground">جارٍ تحميل بيانات المطعم…</p> : (
-        <div className="overflow-x-auto rounded-2xl border bg-card">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted text-right"><tr><th className="p-3">المنتج</th><th className="p-3">التصنيف</th><th className="p-3">السعر</th><th className="p-3">متوفر</th><th className="p-3">إجراءات</th></tr></thead>
             <tbody>{products.map((product) => (
@@ -188,5 +193,5 @@ function AdminMenu() {
   );
 }
 function Stat({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border bg-card p-4"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-1 text-xl font-extrabold">{value}</div></div>;
+  return <div className="rounded-lg border bg-card p-4"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-1 text-xl font-extrabold">{value}</div></div>;
 }

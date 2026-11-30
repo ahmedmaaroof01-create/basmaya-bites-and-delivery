@@ -10,15 +10,15 @@ export function SiteHeader() {
         <Link to="/" className="flex min-w-0 items-center gap-2">
           <img src="/icon-192.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg object-contain" />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-lg font-extrabold text-primary">مطعمكم</div>
-            <div className="truncate text-xs text-muted-foreground">مطاعمكم في بسماية</div>
+            <div className="truncate text-lg font-extrabold text-primary">ستي فود</div>
+            <div className="truncate text-xs text-muted-foreground">مدينة بسماية</div>
           </div>
         </Link>
         <nav className="flex items-center gap-1 text-sm font-semibold">
-          <Link to="/track" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
+          <Link to="/track" aria-label="تتبع الطلب" title="تتبع الطلب" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
             <ClipboardList className="size-4" /> <span className="hidden sm:inline">طلباتي</span>
           </Link>
-          <Link to="/admin" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
+          <Link to="/admin" aria-label="الإدارة" title="الإدارة" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
             <LayoutDashboard className="size-4" /> <span className="hidden sm:inline">الإدارة</span>
           </Link>
           <Link to="/cart" className="relative flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-primary-foreground">
