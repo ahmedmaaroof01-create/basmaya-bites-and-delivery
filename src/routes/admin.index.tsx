@@ -246,7 +246,7 @@ function AdminMenu() {
       {error && <p role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       {loading ? <p className="py-10 text-center text-muted-foreground">جارٍ تحميل بيانات المطعم…</p> : products.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">لا توجد منتجات بعد. أضف قسماً أولاً ثم أضف المنتج الأول.</div> : (
         <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full text-sm">
+          <table className="admin-catalog-table w-full text-sm">
             <thead className="bg-muted text-right"><tr><th className="p-3">المنتج</th><th className="p-3">التصنيف</th><th className="p-3">السعر</th><th className="p-3">متوفر</th><th className="p-3">إجراءات</th></tr></thead>
             <tbody>{products.map((product) => (
               <tr key={product.id} className="border-t">
