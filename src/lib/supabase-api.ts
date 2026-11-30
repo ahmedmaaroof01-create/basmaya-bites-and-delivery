@@ -164,11 +164,12 @@ export async function bootstrapAdmin(accessToken: string) {
   return functionRequest<{ ok: boolean; permissions: string }>("admin/bootstrap", "POST", {}, accessToken);
 }
 
-export async function adminRequest<T>(route: string, method: string, body: unknown, accessToken: string) {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token || accessToken;
-  if (!token) throw new Error("يلزم التحقق من حساب المدير لإدارة الطلبات الخاصة");
-  return functionRequest<T>(route, method, body, token);
+/**
+ * Public administration mode: no user session or OTP is required.
+ * The edge function currently executes these routes with its server-side service role.
+ */
+export async function adminRequest<T>(route: string, method: string, body: unknown, _accessToken?: string) {
+  return functionRequest<T>(route, method, body);
 }
 
 const TRACKING_KEY = "mat3amkom-tracking-v1";
