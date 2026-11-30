@@ -79,8 +79,10 @@ function ReservationsPage() {
         const session = await ensureCustomerIdentity();
         const user = session?.user;
         const savedPhone = window.localStorage.getItem("mat3amkom_reservation_phone") || "";
+        const authPhone = user?.phone || "";
+        const initialPhone = savedPhone || (authPhone.startsWith("+964") ? "0" + authPhone.slice(4) : authPhone);
         if (!active) return;
-        setPhone(savedPhone);
+        setPhone(initialPhone);
         setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3amkom_customer_name") || ""));
         setSessionReady(true);
         if (user) void refreshReservations();
