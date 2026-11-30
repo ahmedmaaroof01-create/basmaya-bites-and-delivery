@@ -236,6 +236,20 @@ export async function loadAdminReservations(accessToken: string) {
 export async function updateAdminReservation(accessToken: string, input: { id: string; status?: string; tableId?: string | null; note?: string }) {
   return adminRequest<{ ok: boolean; qrPayload?: string | null }>("admin/reservations", "PATCH", input, accessToken);
 }
+export type AdminCheckInPreview = {
+  canCheckIn: boolean;
+  reason: string | null;
+  reservation: {
+    id: string; reservation_number: number; customer_name: string; customer_phone: string;
+    starts_at: string; ends_at: string; party_size: number; status: string; notes: string | null;
+    preorder_subtotal: number; table_id: string | null;
+    city_food_restaurant_tables?: { table_code: string; display_name: string } | null;
+    items: { id: string; product_name: string; quantity: number; line_total: number }[];
+  };
+};
+export async function previewAdminCheckIn(accessToken: string, qrPayload: string) {
+  return adminRequest<AdminCheckInPreview>("admin/reservation-check-in-preview", "POST", { qrPayload }, accessToken);
+}
 export async function adminCheckInReservation(accessToken: string, qrPayload: string) {
   return adminRequest<{ ok: boolean; checkedIn: boolean; reservationId: string }>("admin/reservation-check-in", "POST", { qrPayload }, accessToken);
 }

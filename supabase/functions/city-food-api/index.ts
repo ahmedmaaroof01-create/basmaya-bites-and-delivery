@@ -281,6 +281,28 @@ Deno.serve(async (req: Request) => {
       await db(`city_food_restaurant_tables?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
       return reply({ ok: true });
     }
+    if (route === "admin/reservation-check-in-preview" && method === "POST") {
+      const input = await body(req);
+      const payload = cleanText(input.qrPayload, 500);
+      const verified = await verifyReservationQr(payload);
+      if (!verified) return fail("رمز QR غير صالح أو منتهي الصلاحية", 401);
+      const rows = await db(`city_food_reservations?select=*,city_food_restaurant_tables(table_code,display_name),city_food_reservation_items(id,product_name,quantity,line_total)&id=eq.${encodeURIComponent(verified.id)}&limit=1`);
+      const reservation = rows[0];
+      if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash || await sha256(payload) !== reservation.qr_token_hash) return fail("الحجز غير صالح أو سبق تسجيل حضوره", 409);
+      const now = Date.now();
+      const starts = new Date(reservation.starts_at).getTime();
+      const ends = new Date(reservation.ends_at).getTime();
+      const canCheckIn = now >= starts - 2 * 60 * 60 * 1000 && now <= ends + 2 * 60 * 60 * 1000;
+      return reply({
+        canCheckIn,
+        reason: canCheckIn ? null : "رمز الحضور خارج وقت الحجز",
+        reservation: {
+          ...reservation,
+          items: reservation.city_food_reservation_items || [],
+        },
+      });
+    }
+
     if (route === "admin/reservation-check-in" && method === "POST") {
       const input = await body(req);
       const payload = cleanText(input.qrPayload, 500);
