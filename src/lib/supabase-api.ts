@@ -224,3 +224,18 @@ export async function loadAdminTables(accessToken: string) {
 export async function saveAdminTable(accessToken: string, input: { id?: string; table_code: string; display_name: string; capacity: number; area_name?: string; is_active?: boolean; sort_order?: number }) {
   return adminRequest<{ ok: boolean }>("admin/tables", input.id ? "PATCH" : "POST", input, accessToken);
 }
+
+export async function getReservationQrImage(reservationId: string) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("سجّل الدخول أولاً");
+  const { url, key } = config();
+  const response = await fetch(`${url}/functions/v1/city-food-api/reservation-qr?id=${encodeURIComponent(reservationId)}`, {
+    headers: { apikey: key, Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload?.error || "تعذر تحميل رمز الحجز");
+  }
+  return URL.createObjectURL(await response.blob());
+}
