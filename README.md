@@ -69,3 +69,6 @@ GitHub Actions يشغّل الفحوصات الثلاثة ويتحقق من endp
 - ملف المطعم يدعم الهاتف والعنوان وساعات العمل ورابط الشعار.
 - سجل المصروفات وملخص المالية مرتبطان بالطلبات المسلّمة وحالة الدفع والاسترداد.
 - الرصيد التشغيلي تقديري وليس صافي ربح محاسبي.
+
+- Header logo URL, address and opening hours are read from the public restaurant profile settings. The public brand name remains fixed as «مطعمكم».
+- Admin includes an in-app notification center; Web Push delivery still requires provider/device setup and a live device test.
