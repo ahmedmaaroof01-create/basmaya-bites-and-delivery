@@ -190,12 +190,14 @@ export type ReservationRecord = {
   items?: { id: string; product_id: string | null; product_name: string; unit_price: number; quantity: number; line_total: number; selected_options: unknown[] }[];
 };
 export async function requestCustomerOtp(phone: string) {
-  const normalized = phone.replace(/\s/g, "");
+  const cleaned = phone.replace(/\s/g, "");
+  const normalized = /^07\d{9}$/.test(cleaned) ? "+964" + cleaned.slice(1) : cleaned;
   const { error } = await supabase.auth.signInWithOtp({ phone: normalized, options: { channel: "sms" } });
   if (error) throw new Error(error.message);
 }
 export async function verifyCustomerOtp(phone: string, token: string) {
-  const normalized = phone.replace(/\s/g, "");
+  const cleaned = phone.replace(/\s/g, "");
+  const normalized = /^07\d{9}$/.test(cleaned) ? "+964" + cleaned.slice(1) : cleaned;
   const { data, error } = await supabase.auth.verifyOtp({ phone: normalized, token: token.trim(), type: "sms" });
   if (error) throw new Error(error.message);
   return data;
