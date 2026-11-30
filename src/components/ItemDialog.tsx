@@ -70,7 +70,7 @@ function ItemForm({ item, onDone }: { item: MenuItem; onDone: () => void }) {
         </div>
         <Button className="flex-1" onClick={() => {
           actions.addToCart({
-            itemId: item.id, name: item.name, emoji: item.emoji, unitPrice: unit, quantity: qty,
+            itemId: item.id, name: item.name, unitPrice: unit, quantity: qty,
             addonLabels: item.addons.filter((a) => addons.includes(a.id)).map((a) => a.label),
             ...(size ? { sizeLabel: size.label } : {}),
           });

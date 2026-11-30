@@ -6,7 +6,6 @@ export type CartLine = {
   key: string;
   itemId: string;
   name: string;
-  emoji: string;
   sizeLabel?: string;
   addonLabels: string[];
   unitPrice: number;

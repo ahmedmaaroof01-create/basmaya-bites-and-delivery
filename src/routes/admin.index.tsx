@@ -346,7 +346,7 @@ function AdminMenu() {
           <table className="w-full text-sm">
             <thead className="bg-muted text-right"><tr><th className="p-3">رقم الطلب</th><th className="p-3">التاريخ</th><th className="p-3">الحالة</th><th className="p-3">طريقة الدفع</th><th className="p-3">المبلغ</th></tr></thead>
             <tbody>{finance.orders.map((order) => <tr key={order.id} className="border-t">
-              <td className="p-3 font-semibold">#{order.order_number}{order.source === "public-trial" && <span className="mr-2 rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700">تجريبي</span>}</td>
+              <td className="p-3 font-semibold">#{order.order_number}</td>
               <td className="p-3 whitespace-nowrap" dir="ltr">{new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Baghdad" }).format(new Date(order.created_at))}</td>
               <td className="p-3">{({ pending: "بانتظار التأكيد", confirmed: "مؤكد", preparing: "قيد التحضير", out_for_delivery: "خرج للتوصيل", delivered: "مسلّم", rejected: "مرفوض", cancelled: "ملغي", modified: "معدّل" } as Record<string, string>)[order.status] || order.status}</td>
               <td className="p-3">{({ paid: "مدفوع", unpaid: "غير مدفوع", refunded: "مسترجع" } as Record<string, string>)[order.payment_status] || order.payment_status}</td>

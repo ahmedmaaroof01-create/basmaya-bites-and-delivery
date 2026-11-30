@@ -36,7 +36,6 @@ function CartPage() {
   const deliveryFee = useStore((s) => s.deliveryFee);
   const freeDeliveryThreshold = useStore((s) => s.freeDeliveryThreshold);
   const deliveryAreaId = useStore((s) => s.deliveryAreaId);
-  const trialMode = useStore((s) => s.trialMode);
   const { subtotal, delivery, total } = cartTotals(cart, deliveryFee, freeDeliveryThreshold);
   function useCurrentLocation() {
     if (!navigator.geolocation) {
@@ -104,14 +103,12 @@ function CartPage() {
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_380px]">
       <form id="checkout" onSubmit={submit} className="space-y-6">
-        {trialMode && <p role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">تنبيه: هذا النظام في وضع التجربة؛ الطلب سيُسجّل كطلب اختباري.</p>}
         <section className="rounded-2xl border bg-card p-5">
           <h1 className="mb-4 text-xl font-bold">سلة الطلب</h1>
           <ul className="divide-y">
             {cart.map((l) => (
               <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="text-3xl">{l.emoji}</span>
                   <div className="min-w-0">
                     <div className="truncate font-semibold">{l.name}</div>
                     <div className="truncate text-xs text-muted-foreground">{[l.sizeLabel, ...l.addonLabels].filter(Boolean).join(" · ")}</div>

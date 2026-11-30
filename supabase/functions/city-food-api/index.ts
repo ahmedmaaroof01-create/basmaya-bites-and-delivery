@@ -67,7 +67,7 @@ async function dispatchPush(eventKey: string, orderNumber: number, audience: "cu
   const url = Deno.env.get("SUPABASE_URL") || "";
   if (!url || !SERVICE_KEY) return;
   try {
-    await fetch(`${url.replace(/\\/$/, "")}/functions/v1/push-dispatch`, {
+    await fetch(`${url.replace(/\/$/, "")}/functions/v1/push-dispatch`, {
       method: "POST",
       headers: { apikey: ANON_KEY || SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ eventKey, orderNumber, audience, userId, status }),

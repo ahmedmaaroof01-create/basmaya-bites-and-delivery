@@ -80,7 +80,6 @@ export async function loadStorefront(): Promise<StorefrontData> {
       name: p.name_ar,
       description: p.description_ar || "",
       price,
-      emoji: cats.find((c) => c.id === p.category_id)?.icon_emoji || categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
       ...((p.image_path || p.image_url) ? { imageUrl: p.image_path || p.image_url || "" } : {}),
       available: p.is_available === true,
       popular: p.is_featured === true,

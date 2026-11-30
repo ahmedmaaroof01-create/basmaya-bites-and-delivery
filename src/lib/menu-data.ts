@@ -7,7 +7,6 @@ export type MenuItem = {
   name: string;
   description: string;
   price: number;
-  emoji: string;
   available: boolean;
   popular?: boolean;
   imageUrl?: string;
