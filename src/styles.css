@@ -202,3 +202,34 @@
   .rb-card, .storefront-product img { transition: none !important; }
   .rb-card:active, button:active { transform: none; }
 }
+
+
+/* Admin workspace: clearer hierarchy, Liner-like surfaces and responsive catalogue. */
+.admin-page { isolation: isolate; }
+.admin-page-header {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 92% 0%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 58%),
+    var(--card);
+}
+.admin-page-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 25%, color-mix(in oklch, white 5%, transparent) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: admin-header-sheen 1.1s .2s ease-out both;
+}
+.admin-catalog-heading { box-shadow: 0 8px 28px oklch(0 0 0 / .08); }
+.admin-catalog-table tbody tr { transition: background-color .18s ease; }
+.admin-catalog-table tbody tr:hover { background: color-mix(in oklch, var(--primary) 5%, var(--card)); }
+.admin-catalog-table button { transition: transform .18s ease, background-color .18s ease; }
+.admin-catalog-table button:hover { transform: translateY(-1px); }
+.admin-section { scroll-margin-top: 1.5rem; }
+@keyframes admin-header-sheen { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-page-header::after { animation: none !important; }
+  .admin-catalog-table tbody tr, .admin-catalog-table button { transition: none !important; }
+}
