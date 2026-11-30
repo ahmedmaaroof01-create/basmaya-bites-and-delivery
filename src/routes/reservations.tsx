@@ -32,7 +32,6 @@ function ReservationsPage() {
   const catalogStatus = useStore((state) => state.catalogStatus);
   const [sessionReady, setSessionReady] = useState(false);
   const [phone, setPhone] = useState("");
-  const [userPhone, setUserPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [startsAt, setStartsAt] = useState(localDateTimeDefault);
   const [partySize, setPartySize] = useState(2);
@@ -82,7 +81,6 @@ function ReservationsPage() {
         const savedPhone = window.localStorage.getItem("mat3amkom_reservation_phone") || "";
         if (!active) return;
         setPhone(savedPhone);
-        setUserPhone(user?.phone || savedPhone);
         setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3amkom_customer_name") || ""));
         setSessionReady(true);
         if (user) void refreshReservations();
@@ -95,7 +93,6 @@ function ReservationsPage() {
     })();
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      setUserPhone(session?.user.phone || phone);
       if (session?.user) void refreshReservations();
     });
     return () => { active = false; data.subscription.unsubscribe(); };
@@ -118,7 +115,7 @@ function ReservationsPage() {
 
   async function submitReservation(event: React.FormEvent) {
     event.preventDefault();
-    if (!/^07\\d{9}$/.test(phone.replace(/\\s/g, ""))) {
+    if (!/^07\d{9}$/.test(phone.replace(/\s/g, ""))) {
       toast.error("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07 ويتكون من 11 رقماً");
       return;
     }
@@ -134,12 +131,12 @@ function ReservationsPage() {
     try {
       const identity = await ensureCustomerIdentity();
       if (!identity?.access_token) throw new Error("تعذر إنشاء حسابك الرقمي على هذا الجهاز. يرجى المحاولة لاحقاً.");
-      window.localStorage.setItem("mat3amkom_reservation_phone", phone.replace(/\\s/g, ""));
+      window.localStorage.setItem("mat3amkom_reservation_phone", phone.replace(/\s/g, ""));
       window.localStorage.setItem("mat3amkom_customer_name", fullName.trim());
-      setUserPhone(phone.replace(/\\s/g, ""));
+      setUserPhone(phone.replace(/\s/g, ""));
       const result = await createReservation({
         customerName: fullName.trim(),
-        customerPhone: phone.replace(/\\s/g, ""),
+        customerPhone: phone.replace(/\s/g, ""),
         partySize,
         startsAt: new Date(startsAt).toISOString(),
         durationMinutes,
@@ -182,7 +179,7 @@ function ReservationsPage() {
                 <div><Label htmlFor="reservation-duration">مدة الحجز</Label><select id="reservation-duration" value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value={60}>ساعة</option><option value={90}>ساعة ونصف</option><option value={120}>ساعتان</option><option value={180}>ثلاث ساعات</option></select></div>
                 <div className="sm:col-span-2"><Label htmlFor="reservation-notes">ملاحظات خاصة</Label><Input id="reservation-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="مثلاً: طاولة عائلية أو كرسي طفل" /></div>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز. رقم الهاتف للتواصل وليس موثقاً عبر OTP.</p>
+              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز. رقم الهاتف للتواصل معك عند الحاجة.</p>
             </section>
             <section className="rb-reveal rounded-2xl border bg-card p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><Utensils className="size-5 text-primary" /> اختر الطعام مسبقاً</h2><span className="text-xs text-muted-foreground">{selectedItems.length} أصناف</span></div>
