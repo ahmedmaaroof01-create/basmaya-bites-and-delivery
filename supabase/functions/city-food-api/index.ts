@@ -399,10 +399,22 @@ Deno.serve(async (req: Request) => {
       });
       const order = Array.isArray(created) ? created[0] : created;
       const customer = await authenticatedUser(req);
-      await db(`city_food_orders?id=eq.${order.order_id}`, { method: "PATCH", body: JSON.stringify({ delivery_area_id: area.id, ...(customer?.id ? { customer_id: customer.id } : {}), address_text: [area.name_ar, cleanText(address.addressText,240), buildingLetter, buildingNumber, apartmentNumber, address.latitude && address.longitude ? "https://www.openstreetmap.org/?mlat=" + Number(address.latitude) + "&mlon=" + Number(address.longitude) : ""].filter(Boolean).join(" / ") }) });
-      if (customer?.id) await db("city_food_customer_profiles?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: customer.id, full_name: customerName, phone: customerPhone }]) });
-      await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, previous_status: null, new_status: "pending", reason: "تم استلام الطلب" }]) });
-      await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
+      // The order is already committed by the RPC. Follow-up metadata and notifications
+      // must never turn a successful order creation into a checkout failure.
+      try {
+        await db(`city_food_orders?id=eq.${order.order_id}`, { method: "PATCH", body: JSON.stringify({ delivery_area_id: area.id, ...(customer?.id ? { customer_id: customer.id } : {}), address_text: [area.name_ar, cleanText(address.addressText,240), buildingLetter, buildingNumber, apartmentNumber, address.latitude && address.longitude ? "https://www.openstreetmap.org/?mlat=" + Number(address.latitude) + "&mlon=" + Number(address.longitude) : ""].filter(Boolean).join(" / ") }) });
+      } catch (error) { console.error("order post-commit address update failed", order.order_number, error); }
+      if (customer?.id) {
+        try {
+          await db("city_food_customer_profiles?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: customer.id, full_name: customerName, phone: customerPhone }]) });
+        } catch (error) { console.warn("customer profile sync skipped after order creation", order.order_number, error); }
+      }
+      try {
+        await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, previous_status: null, new_status: "pending", reason: "تم استلام الطلب" }]) });
+      } catch (error) { console.error("order status event creation failed", order.order_number, error); }
+      try {
+        await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
+      } catch (error) { console.error("admin order notification creation failed", order.order_number, error); }
       await dispatchPush("order_placed", Number(order.order_number), "admin");
       return reply({ ok: true, orderNumber: order.order_number, trackingToken: token, total: Number(order.total) }, 201);    }
     if (route === "track" && method === "POST") {
@@ -522,7 +534,7 @@ Deno.serve(async (req: Request) => {
       const to = url.searchParams.get("to") || today;
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
       const [orders, expenses] = await Promise.all([
-        db("city_food_orders?select=status,total,created_at,payment_status"),
+        db("city_food_orders?select=id,order_number,customer_name,status,subtotal,delivery_fee,discount,total,created_at,payment_status,source"),
         db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
       ]);
       const inRange = (order: any) => { const day = baghdadDateKey(new Date(order.created_at)); return day >= from && day <= to; };
@@ -532,7 +544,7 @@ Deno.serve(async (req: Request) => {
       const refundedRevenue = delivered.filter((order: any) => order.payment_status === "refunded").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
       const outstandingRevenue = Math.max(0, deliveredRevenue - paidRevenue - refundedRevenue);
       const expenseTotal = (expenses || []).reduce((sum: number, expense: any) => sum + Number(expense.amount_iqd || 0), 0);
-      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, refundedRevenue, outstandingRevenue, expenseTotal, operatingBalance: paidRevenue - refundedRevenue - expenseTotal, expenses: expenses || [] });
+      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, refundedRevenue, outstandingRevenue, expenseTotal, operatingBalance: paidRevenue - refundedRevenue - expenseTotal, orders: (orders || []).filter(inRange).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), expenses: expenses || [] });
     }
     if (route === "admin/finance" && method === "POST") {
       const input = await body(req);
