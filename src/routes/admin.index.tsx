@@ -18,6 +18,7 @@ type Product = {
   is_available: boolean; image_path?: string | null; sort_order?: number;
 };
 type Category = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order?: number; is_active?: boolean };
+type AdminNotification = { id: string; order_id?: string | null; title_ar: string; body_ar: string; is_read: boolean; created_at: string };
 type DeliveryArea = { id: string; name_ar: string; city_section?: string; delivery_fee: number; minimum_order: number; estimated_minutes: number; is_active: boolean; sort_order: number };
 type Expense = { id: string; amount_iqd: number; category: string; description: string; expense_date: string; payment_method: string };
 type Finance = { deliveredOrders: number; deliveredRevenue: number; paidRevenue: number; refundedRevenue: number; outstandingRevenue: number; expenseTotal: number; operatingBalance: number; expenses: Expense[] };
@@ -51,6 +52,7 @@ function AdminMenu() {
   const [settings, setSettings] = useState({ restaurant_name: "مطعمكم", support_phone: "", address: "بسماية", opening_hours: "", logo_url: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [areas, setAreas] = useState<DeliveryArea[]>([]);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [areaDraft, setAreaDraft] = useState({ id: "", name_ar: "", city_section: "مدينة بسماية", delivery_fee: 1000, minimum_order: 0, estimated_minutes: 30, is_active: true, sort_order: 0 });
   const [areaSaving, setAreaSaving] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: 0, is_active: true });
@@ -65,19 +67,21 @@ function AdminMenu() {
   async function load() {
     setLoading(true); setError("");
     try {
-      const [p, c, s, config, financeData, areaData] = await Promise.all([
+      const [p, c, s, config, financeData, areaData, notificationData] = await Promise.all([
         adminRequest<{ products: Product[] }>("admin/products", "GET", undefined, token),
         adminRequest<{ categories: Category[] }>("admin/categories", "GET", undefined, token),
         adminRequest<Stats>("admin/stats", "GET", undefined, token),
         adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
         adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
         adminRequest<{ areas: DeliveryArea[] }>("admin/delivery-areas", "GET", undefined, token),
+        adminRequest<{ notifications: AdminNotification[] }>("admin/notifications", "GET", undefined, token),
       ]);
       setProducts(p.products || []);
       setCategories(c.categories || []);
       setStats(s);
       setFinance(financeData);
       setAreas(areaData.areas || []);
+      setNotifications(notificationData.notifications || []);
       const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
       setSettings({
         restaurant_name: String(values["restaurant_name"] || "مطعمكم"),
@@ -137,6 +141,10 @@ function AdminMenu() {
   }
 
 
+  async function markNotificationRead(notification: AdminNotification) {
+    try { await adminRequest("admin/notification-read", "PATCH", { id: notification.id }, token); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر تحديث الإشعار"); }
+  }
   async function saveArea(event: React.FormEvent) {
     event.preventDefault(); setAreaSaving(true); setError("");
     try {
@@ -272,6 +280,17 @@ function AdminMenu() {
             <div className="flex min-w-0 items-center gap-3"><span className="text-2xl">{category.icon_emoji || "🍽️"}</span><div className="min-w-0"><div className="truncate font-semibold">{category.name_ar}</div><div className="text-xs text-muted-foreground">{category.slug} · ترتيب {category.sort_order ?? 0}</div></div></div>
             <div className="flex shrink-0 items-center gap-1"><Switch checked={category.is_active !== false} onCheckedChange={(value) => void toggleCategory(category, value)} aria-label={`تفعيل ${category.name_ar}`} /><Button type="button" size="icon" variant="ghost" aria-label="تعديل القسم" onClick={() => editCategory(category)}><Pencil /></Button><Button type="button" size="icon" variant="ghost" aria-label="حذف القسم" onClick={() => void deleteCategory(category)}><Trash2 /></Button></div>
           </div>)}
+        </div>
+      </section>
+
+      <section id="notifications" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات وتحديثاتها داخل النظام.</p></div><span className="text-2xl">🔔</span></div>
+        <div className="space-y-2">
+          {notifications.slice(0, 20).map((notification) => <div key={notification.id} className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${notification.is_read ? "bg-background" : "border-primary/40 bg-primary/5"}`}>
+            <div className="min-w-0"><div className="font-semibold">{notification.title_ar}</div><p className="mt-1 text-sm text-muted-foreground">{notification.body_ar}</p><time className="mt-1 block text-xs text-muted-foreground">{new Date(notification.created_at).toLocaleString("ar-IQ")}</time></div>
+            {!notification.is_read && <Button type="button" size="sm" variant="outline" onClick={() => void markNotificationRead(notification)}>تمت القراءة</Button>}
+          </div>)}
+          {notifications.length === 0 && <p className="rounded-lg border p-6 text-center text-sm text-muted-foreground">لا توجد إشعارات حالياً.</p>}
         </div>
       </section>
       <section id="finance" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
