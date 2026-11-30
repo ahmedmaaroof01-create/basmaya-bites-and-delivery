@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getAdminAccessToken, loadAdminReservations, loadAdminTables, updateAdminReservation, adminCheckInReservation, saveAdminTable, deleteAdminTable, type ReservationRecord } from "@/lib/supabase-api";
 
+type BarcodeDetectorConstructor = new (options: { formats: string[] }) => { detect(source: HTMLVideoElement): Promise<{ rawValue?: string }[]> };
+type BarcodeWindow = Window & { BarcodeDetector?: BarcodeDetectorConstructor };
+
 type RestaurantTable = { id: string; table_code: string; display_name: string; capacity: number; area_name?: string; is_active: boolean; sort_order: number };
 
 export const Route = createFileRoute("/admin/reservations")({
@@ -80,7 +83,7 @@ function AdminReservations() {
   }
 
   async function startCamera() {
-    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    const BarcodeDetectorCtor = (window as BarcodeWindow).BarcodeDetector;
     if (!BarcodeDetectorCtor) {
       toast.error("المتصفح لا يدعم مسح QR بالكاميرا؛ يمكنك إدخال الرمز يدوياً.");
       return;
