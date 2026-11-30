@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, ClipboardList, LayoutDashboard } from "lucide-react";
+import { ShoppingBag, ClipboardList, LayoutDashboard, CalendarDays } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 export function SiteHeader() {
@@ -18,7 +18,7 @@ export function SiteHeader() {
           </div>
         </Link>
         <nav className="flex items-center gap-1 text-sm font-semibold">
-          <Link to="/track" aria-label="تتبع الطلب" title="تتبع الطلب" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
+          <Link to="/reservations" aria-label="حجز طاولة" title="حجز طاولة" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>\n            <CalendarDays className="size-4" /> <span className="hidden sm:inline">الحجز</span>\n          </Link>\n          <Link to="/track" aria-label="تتبع الطلب" title="تتبع الطلب" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
             <ClipboardList className="size-4" /> <span className="hidden sm:inline">طلباتي</span>
           </Link>
           <Link to="/admin" aria-label="الإدارة" title="الإدارة" className="flex items-center gap-1 rounded-lg px-3 py-2 hover:bg-muted" activeProps={{ className: "text-primary" }}>
