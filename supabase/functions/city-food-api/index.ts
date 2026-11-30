@@ -230,12 +230,12 @@ Deno.serve(async (req: Request) => {
       const rows = await db(`city_food_reservations?select=*&id=eq.${encodeURIComponent(id)}&limit=1`);
       if (!rows.length) return fail("الحجز غير موجود", 404);
       const old = rows[0];
-      let assignedTable: any = null;
-      if (input.tableId !== undefined && tableId) {
-        const tables = await db(`city_food_restaurant_tables?select=*&id=eq.${encodeURIComponent(tableId)}&is_active=eq.true&limit=1`);
-        assignedTable = tables[0];
+      const effectiveTableId = input.tableId !== undefined ? tableId : old.table_id;
+      if (effectiveTableId && (input.tableId !== undefined || status === "confirmed")) {
+        const tables = await db(`city_food_restaurant_tables?select=*&id=eq.${encodeURIComponent(effectiveTableId)}&is_active=eq.true&limit=1`);
+        const assignedTable = tables[0];
         if (!assignedTable || Number(assignedTable.capacity) < Number(old.party_size)) return fail("الطاولة غير متاحة أو سعتها لا تكفي", 409);
-        const conflicts = await db(`city_food_reservations?select=id&table_id=eq.${tableId}&id=neq.${id}&starts_at=lt.${encodeURIComponent(old.ends_at)}&ends_at=gt.${encodeURIComponent(old.starts_at)}&status=in.(confirmed,checked_in)`);
+        const conflicts = await db(`city_food_reservations?select=id&table_id=eq.${effectiveTableId}&id=neq.${id}&starts_at=lt.${encodeURIComponent(old.ends_at)}&ends_at=gt.${encodeURIComponent(old.starts_at)}&status=in.(confirmed,checked_in)`);
         if (conflicts.length) return fail("هذه الطاولة محجوزة في الموعد المحدد", 409);
       }
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
