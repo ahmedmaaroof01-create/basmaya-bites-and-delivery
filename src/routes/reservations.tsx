@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { actions, useStore } from "@/lib/store";
 import { formatIQD } from "@/lib/pricing";
-import { createReservation, getReservationQrImage, loadCustomerReservations, requestCustomerOtp, verifyCustomerOtp, type ReservationRecord } from "@/lib/supabase-api";
+import { createReservation, getReservationQrImage, loadCustomerReservations, requestCustomerOtp, verifyCustomerOtp, loadMyOrders, type ReservationRecord } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/reservations")({
   head: () => ({ meta: [
@@ -46,7 +46,8 @@ function ReservationsPage() {
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [qrImages, setQrImages] = useState<Record<string, string>>({});
-  const [activeTab, setActiveTab] = useState<"new" | "history">("new");
+  const [activeTab, setActiveTab] = useState<"new" | "history" | "orders">("new");
+  const [myOrders, setMyOrders] = useState<{ id: string; order_number: number; status: string; total: number; created_at: string; order_items: { product_name: string; quantity: number; line_total: number }[] }[]>([]);
 
   const selectedItems = useMemo(() => menu.filter((item) => (quantities[item.id] || 0) > 0), [menu, quantities]);
   const subtotal = selectedItems.reduce((sum, item) => {
@@ -54,6 +55,11 @@ function ReservationsPage() {
     const price = size === "large" && item.sizes.length ? item.price + (item.sizes.find((x) => x.id === "large")?.priceDelta || 0) : item.price;
     return sum + price * (quantities[item.id] || 0);
   }, 0);
+
+  async function refreshOrders() {
+    try { const result = await loadMyOrders(); setMyOrders(result.orders || []); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "تعذر تحميل طلباتك"); }
+  }
 
   async function refreshReservations() {
     setLoadingReservations(true);
@@ -198,6 +204,7 @@ function ReservationsPage() {
       <div className="mb-6 flex gap-2 border-b">
         <Button variant={activeTab === "new" ? "default" : "ghost"} onClick={() => setActiveTab("new")}>حجز جديد</Button>
         <Button variant={activeTab === "history" ? "default" : "ghost"} onClick={() => { setActiveTab("history"); void refreshReservations(); }}>حجوزاتي</Button>
+        <Button variant={activeTab === "orders" ? "default" : "ghost"} onClick={() => { setActiveTab("orders"); void refreshOrders(); }}>طلباتي</Button>
       </div>
       {activeTab === "new" ? (
         <form onSubmit={submitReservation} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -241,7 +248,7 @@ function ReservationsPage() {
             <p className="mt-3 text-center text-xs text-muted-foreground">سيظهر رمز QR بعد موافقة المطعم على الحجز.</p>
           </aside>
         </form>
-      ) : (
+      ) : activeTab === "history" ? (
         <section className="space-y-4">
           <div className="flex justify-end"><Button variant="outline" size="sm" onClick={() => void refreshReservations()} disabled={loadingReservations}><RefreshCw className="ml-2 size-4" /> تحديث</Button></div>
           {loadingReservations && <p className="py-8 text-center text-muted-foreground">جارٍ تحميل حجوزاتك…</p>}
@@ -256,6 +263,17 @@ function ReservationsPage() {
             {reservation.status === "confirmed" && qrImages[reservation.id] && <img src={qrImages[reservation.id]} alt="رمز QR لتأكيد الحضور" className="mx-auto w-40 rounded-lg bg-white p-2" />}
             {reservation.status === "confirmed" && qrImages[reservation.id] && <div className="text-center text-xs text-muted-foreground">اعرض الرمز عند الاستقبال لتأكيد حضورك</div>}
             {reservation.status === "checked_in" && <div className="flex items-center justify-center rounded-xl bg-primary/10 p-5 text-center text-sm font-semibold text-primary"><QrCode className="ml-2 size-5" /> تم تسجيل حضورك</div>}
+          </article>)}
+        </section>
+      ) : (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">سجل طلباتك</h2>
+          {myOrders.length === 0 && <p className="rounded-xl border bg-card p-8 text-center text-muted-foreground">لا توجد طلبات مرتبطة بحسابك حتى الآن.</p>}
+          {myOrders.map((order) => <article key={order.id} className="rounded-xl border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><strong>طلب #{order.order_number}</strong><span className="rounded-full bg-primary/10 px-3 py-1 text-xs text-primary">{order.status === "pending" ? "بانتظار التأكيد" : order.status === "confirmed" ? "تم التأكيد" : order.status === "preparing" ? "قيد التحضير" : order.status === "out_for_delivery" ? "في الطريق" : order.status === "delivered" ? "تم التوصيل" : order.status === "cancelled" ? "ملغي" : order.status}</span></div>
+            <p className="mt-2 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString("ar-IQ")}</p>
+            <div className="mt-3 space-y-1 text-sm">{order.order_items?.map((item, index) => <div key={index} className="flex justify-between gap-2"><span>{item.product_name} × {item.quantity}</span><span>{formatIQD(Number(item.line_total))}</span></div>)}</div>
+            <div className="mt-3 flex items-center justify-between border-t pt-3 text-sm font-bold"><span>الإجمالي</span><span>{formatIQD(Number(order.total))}</span></div>
           </article>)}
         </section>
       )}
