@@ -534,7 +534,7 @@ Deno.serve(async (req: Request) => {
       const to = url.searchParams.get("to") || today;
       if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
       const [orders, expenses] = await Promise.all([
-        db("city_food_orders?select=id,order_number,customer_name,status,subtotal,delivery_fee,discount,total,created_at,payment_status"),
+        db("city_food_orders?select=id,order_number,customer_name,status,subtotal,delivery_fee,discount,total,created_at,payment_status,source"),
         db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
       ]);
       const inRange = (order: any) => { const day = baghdadDateKey(new Date(order.created_at)); return day >= from && day <= to; };
