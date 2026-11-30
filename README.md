@@ -72,3 +72,9 @@ GitHub Actions يشغّل الفحوصات الثلاثة ويتحقق من endp
 
 - Header logo URL, address and opening hours are read from the public restaurant profile settings. The public brand name remains fixed as «مطعمكم».
 - Admin includes an in-app notification center; Web Push delivery still requires provider/device setup and a live device test.
+
+
+## حجز الطاولات والطلب المسبق
+- المسار `/reservations` لتسجيل الدخول برقم الهاتف، إنشاء حجز طاولة، اختيار الطعام مسبقاً، ومراجعة الحجوزات والطلبات الخاصة بالحساب.
+- المسار الإداري `/admin/reservations` لمراجعة الحجوزات وتخصيص الطاولات والتحقق من QR عند وصول الزبون.
+- جداول الحجوزات والملفات الشخصية محمية بسياسات RLS؛ رمز QR موقّع ويستخدم مرة واحدة لتأكيد الوصول، ولا يثبت الدفع.
