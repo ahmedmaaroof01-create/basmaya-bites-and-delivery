@@ -73,12 +73,10 @@ function AdminMenu() {
         adminRequest<Stats>("admin/stats", "GET", undefined, token),
         adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
         adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
-        adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
       ]);
       setProducts(p.products || []);
       setCategories(c.categories || []);
       setStats(s);
-      setFinance(financeData);
       setFinance(financeData);
       const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
       setSettings({
@@ -166,41 +164,9 @@ function AdminMenu() {
     try { await adminRequest("admin/finance", "DELETE", { id: expense.id }, token); await load(); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف المصروف"); }
   }
-\n
-  async function saveCategory(event: React.FormEvent) {
-    event.preventDefault(); setCategorySaving(true); setError("");
-    try {
-      const payload = { name_ar: categoryDraft.name_ar.trim(), slug: categoryDraft.slug.trim(), icon_emoji: categoryDraft.icon_emoji.trim() || "🍽️", sort_order: Number(categoryDraft.sort_order), is_active: categoryDraft.is_active };
-      await adminRequest("admin/categories", categoryDraft.id ? "PATCH" : "POST", categoryDraft.id ? { ...payload, id: categoryDraft.id } : payload, token);
-      setCategoryDraft({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: categories.length + 1, is_active: true });
-      await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حفظ القسم"); }
-    finally { setCategorySaving(false); }
-  }
-  function editCategory(category: Category) {
-    setCategoryDraft({ id: category.id, name_ar: category.name_ar, slug: category.slug, icon_emoji: category.icon_emoji || "🍽️", sort_order: category.sort_order || 0, is_active: category.is_active !== false });
-    document.getElementById("categories")?.scrollIntoView({ behavior: "smooth" });
-  }
-  async function deleteCategory(category: Category) {
-    if (!window.confirm(`حذف القسم «${category.name_ar}»؟ يجب نقل منتجاته أولاً إن كانت مرتبطة به.`)) return;
-    try { await adminRequest("admin/categories", "DELETE", { id: category.id }, token); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف القسم؛ تحقق من المنتجات المرتبطة به"); }
-  }
-  async function saveExpense(event: React.FormEvent) {
-    event.preventDefault(); setExpenseSaving(true); setError("");
-    try {
-      await adminRequest("admin/finance", "POST", expenseDraft, token);
-      setExpenseDraft({ ...expenseDraft, amount_iqd: 0, description: "" });
-      await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر تسجيل المصروف"); }
-    finally { setExpenseSaving(false); }
-  }
-  async function deleteExpense(expense: Expense) {
-    if (!window.confirm(`حذف المصروف ${formatIQD(Number(expense.amount_iqd))}؟`)) return;
-    try { await adminRequest("admin/finance", "DELETE", { id: expense.id }, token); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف المصروف"); }
-  }
-\n  async function remove(product: Product) {
+
+
+  async function remove(product: Product) {
     if (!window.confirm(`حذف المنتج «${product.name_ar}»؟`)) return;
     try {
       await adminRequest("admin/products", "DELETE", { id: product.id }, token);
