@@ -30,6 +30,7 @@ function Index() {
   const catalogError = useStore((s) => s.catalogError);
   const trialMode = useStore((s) => s.trialMode);
   const freeDeliveryThreshold = useStore((s) => s.freeDeliveryThreshold);
+  const estimatedDeliveryMinutes = useStore((s) => s.estimatedDeliveryMinutes);
   const [cat, setCat] = useState<string>("all");
   const [selected, setSelected] = useState<MenuItem | null>(null);
   const shown = menu.filter((m) => cat === "all" || m.categoryId === cat);
@@ -44,8 +45,8 @@ function Index() {
           <h1 className="storefront-title font-extrabold"><BlurText text="مطعمكم بسماية" /></h1>
           <p className="mt-3 max-w-lg text-lg opacity-90">وجبتك المفضلة، لباب بيتك في بسماية.</p>
           <div className="mt-6 flex flex-wrap gap-3 text-sm">
-            <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> 30–45 دقيقة</span>
-            <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> كل مجمعات بسماية</span>
+            {estimatedDeliveryMinutes > 0 && <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><Clock className="size-4" /> نحو {estimatedDeliveryMinutes} دقيقة</span>}
+            <span className="flex items-center gap-1 rounded-full bg-background/15 px-3 py-1.5 backdrop-blur"><MapPin className="size-4" /> التوصيل داخل مدينة بسماية</span>
             {freeDeliveryThreshold > 0 && <span className="flex items-center gap-1 rounded-md bg-primary/10 px-3 py-1.5 text-primary"><Truck className="size-4" /> توصيل مجاني من {formatIQD(freeDeliveryThreshold)}</span>}
           </div>
         </div>

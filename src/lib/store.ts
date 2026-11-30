@@ -27,6 +27,7 @@ type State = {
   cart: CartLine[];
   deliveryAreaId: string;
   deliveryFee: number;
+  estimatedDeliveryMinutes: number;
   freeDeliveryThreshold: number;
   catalogStatus: "loading" | "ready" | "error";
   catalogError: string;
@@ -38,7 +39,7 @@ type State = {
 };
 const CART_KEY = "mat3amkom-cart-v2";
 const initial: State = {
-  menu: [], categories: [], cart: [], deliveryAreaId: "", deliveryFee: 1000, freeDeliveryThreshold: 30000,
+  menu: [], categories: [], cart: [], deliveryAreaId: "", deliveryFee: 1000, estimatedDeliveryMinutes: 0, freeDeliveryThreshold: 30000,
   catalogStatus: "loading", catalogError: "", trialMode: true, syntheticDataOnly: true, restaurantAddress: "مدينة بسماية", openingHours: "", logoUrl: "",
 };
 let state: State = initial;
@@ -83,7 +84,7 @@ export const actions = {
   async loadCatalog() {
     if (catalogPromise) return catalogPromise;
     catalogPromise = loadStorefront().then((data) => {
-      publish({ menu: data.menu, categories: data.categories, deliveryAreaId: data.deliveryAreaId, deliveryFee: data.deliveryFee, freeDeliveryThreshold: data.freeDeliveryThreshold, trialMode: data.trialMode, syntheticDataOnly: data.syntheticDataOnly, restaurantAddress: data.restaurantAddress, openingHours: data.openingHours, logoUrl: data.logoUrl, catalogStatus: "ready", catalogError: "" });
+      publish({ menu: data.menu, categories: data.categories, deliveryAreaId: data.deliveryAreaId, deliveryFee: data.deliveryFee, estimatedDeliveryMinutes: data.estimatedDeliveryMinutes, freeDeliveryThreshold: data.freeDeliveryThreshold, trialMode: data.trialMode, syntheticDataOnly: data.syntheticDataOnly, restaurantAddress: data.restaurantAddress, openingHours: data.openingHours, logoUrl: data.logoUrl, catalogStatus: "ready", catalogError: "" });
     }).catch((error: unknown) => {
       publish({ catalogStatus: "error", catalogError: error instanceof Error ? error.message : "تعذر تحميل القائمة" });
     }).finally(() => { catalogPromise = null; });

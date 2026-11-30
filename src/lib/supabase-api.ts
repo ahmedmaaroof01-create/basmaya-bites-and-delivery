@@ -56,18 +56,18 @@ const categoryEmoji: Record<string, string> = {
 type CategoryRow = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order: number };
 type ProductRow = {
   id: string; name_ar: string; description_ar: string | null; price_iqd: number | string | null; base_price: number | string;
-  large_price_iqd: number | string | null; is_available: boolean; image_path: string | null;
+  large_price_iqd: number | string | null; is_available: boolean; is_featured: boolean; image_path: string | null;
   category_id: string | null; sort_order: number; image_url: string | null;
 };
-type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string };
+type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string; estimated_minutes?: number | null };
 
-export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number; freeDeliveryThreshold: number; trialMode: boolean; syntheticDataOnly: boolean; restaurantAddress: string; openingHours: string; logoUrl: string };
+export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliveryAreaId: string; deliveryFee: number; estimatedDeliveryMinutes: number; freeDeliveryThreshold: number; trialMode: boolean; syntheticDataOnly: boolean; restaurantAddress: string; openingHours: string; logoUrl: string };
 
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas, configData] = await Promise.all([
     request<CategoryRow[]>("/rest/v1/city_food_categories?select=id,slug,name_ar,icon_emoji,sort_order&is_active=eq.true&order=sort_order.asc"),
-    request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
-    request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order&is_active=eq.true&order=sort_order.asc"),
+    request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,is_featured,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
+    request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order,estimated_minutes&is_active=eq.true&order=sort_order.asc"),
     functionRequest<{ trialMode: boolean; syntheticDataOnly: boolean; deliveryFee: number; freeDeliveryThreshold: number; restaurantAddress: string; openingHours: string; logoUrl: string }>("storefront-config"),
   ]);
   const categories: Category[] = cats.map((c) => ({ id: c.slug, name: c.name_ar, emoji: c.icon_emoji || categoryEmoji[c.slug] || "🍽️" }));
@@ -83,6 +83,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       emoji: cats.find((c) => c.id === p.category_id)?.icon_emoji || categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
       ...((p.image_path || p.image_url) ? { imageUrl: p.image_path || p.image_url || "" } : {}),
       available: p.is_available === true,
+      popular: p.is_featured === true,
       sizes: large !== null && large > price
         ? [{ id: "regular", label: "عادي", priceDelta: 0 }, { id: "large", label: "كبير", priceDelta: large - price }]
         : [],
@@ -90,7 +91,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
     };
   });
   const area = areas[0];
-  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee ?? configData.deliveryFee ?? 0), freeDeliveryThreshold: Number(configData.freeDeliveryThreshold || 0), trialMode: configData.trialMode, syntheticDataOnly: configData.syntheticDataOnly, restaurantAddress: configData.restaurantAddress || "مدينة بسماية", openingHours: configData.openingHours || "", logoUrl: configData.logoUrl || "" };
+  return { categories, menu, deliveryAreaId: area?.id || "", deliveryFee: Number(area?.delivery_fee ?? configData.deliveryFee ?? 0), estimatedDeliveryMinutes: Number(area?.estimated_minutes ?? 0), freeDeliveryThreshold: Number(configData.freeDeliveryThreshold || 0), trialMode: configData.trialMode, syntheticDataOnly: configData.syntheticDataOnly, restaurantAddress: configData.restaurantAddress || "مدينة بسماية", openingHours: configData.openingHours || "", logoUrl: configData.logoUrl || "" };
 }
 
 export type CreatedOrder = { ok: true; orderNumber: number; trackingToken: string; total: number };
