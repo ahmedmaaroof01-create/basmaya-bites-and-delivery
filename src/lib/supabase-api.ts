@@ -219,15 +219,15 @@ export async function verifyCustomerOtp(phone: string, token: string) {
   if (error) throw new Error(error.message);
   return data;
 }
-export async function createReservation(input: { customerName: string; partySize: number; startsAt: string; durationMinutes?: number; notes?: string; items: ReservationItemInput[] }) {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
-  return functionRequest<{ ok: true; reservation: ReservationRecord }>("reservations", "POST", input, data.session.access_token);
+export async function createReservation(input: { customerName: string; customerPhone: string; partySize: number; startsAt: string; durationMinutes?: number; notes?: string; items: ReservationItemInput[] }) {
+  const session = await ensureCustomerIdentity();
+  if (!session?.access_token) throw new Error("تعذر إنشاء حساب رقمي لهذا الجهاز. تحقق من تفعيل Anonymous Sign-ins في Supabase.");
+  return functionRequest<{ ok: true; reservation: ReservationRecord }>("reservations", "POST", input, session.access_token);
 }
 export async function loadCustomerReservations() {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
-  return functionRequest<{ reservations: ReservationRecord[] }>("reservations", "GET", undefined, data.session.access_token);
+  const session = await ensureCustomerIdentity();
+  if (!session?.access_token) throw new Error("حساب العميل غير متاح على هذا الجهاز");
+  return functionRequest<{ reservations: ReservationRecord[] }>("reservations", "GET", undefined, session.access_token);
 }
 export async function loadAdminReservations(accessToken: string) {
   return adminRequest<{ reservations: ReservationRecord[] }>("admin/reservations", "GET", undefined, accessToken);
