@@ -1,4 +1,3 @@
-import { authorizeAdmin } from "./access.ts";
 import QRCode from "npm:qrcode@1.5.4";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -106,7 +105,6 @@ async function getProducts(ids: string[]) {
 
 
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-const OWNER_ADMIN_EMAIL = (Deno.env.get("OWNER_ADMIN_EMAIL") || "ahmed.maaroof01@gmail.com").trim().toLowerCase();
 
 async function authenticatedUser(req: Request) {
   const header = req.headers.get("authorization") || "";
@@ -119,13 +117,6 @@ async function authenticatedUser(req: Request) {
   try { return await response.json(); } catch { return null; }
 }
 
-async function isCityFoodAdmin(req: Request) {
-  return authorizeAdmin(req, authenticatedUser, async (userId) => {
-    const rows = await db(`city_food_admins?select=user_id&user_id=eq.${encodeURIComponent(userId)}&limit=1`);
-    return Array.isArray(rows) && rows.some((row: { user_id: string }) => row.user_id === userId);
-  });
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
@@ -134,28 +125,11 @@ Deno.serve(async (req: Request) => {
   const method = req.method.toUpperCase();
 
   try {
-    if (route.startsWith("admin/") && route !== "admin/bootstrap") {
-      if (!(await isCityFoodAdmin(req))) return fail("غير مصرح لك بإدارة المطعم", 401);
-    }
+    // PUBLIC ADMIN MODE: all admin/* endpoints are intentionally unauthenticated.
+    // These endpoints use SERVICE_KEY and can read, create, update, and delete production data.
     if (route === "health" && method === "GET") {
       return reply({ ok: true, project: "MAT3AMKOM" });
     }
-    if (route === "admin/bootstrap" && method === "POST") {
-      const user = await authenticatedUser(req);
-      if (!user?.id || !user.email_confirmed_at || String(user.email || "").toLowerCase() !== OWNER_ADMIN_EMAIL) {
-        return fail("يجب تسجيل الدخول ببريد المالك وتأكيده أولاً", 403);
-      }
-      const admins = await db("city_food_admins?select=user_id&limit=10");
-      if (admins.length && !admins.some((row: any) => row.user_id === user.id)) {
-        return fail("تم تهيئة حساب المدير الأول مسبقاً", 409);
-      }
-      if (!admins.length) {
-        await db("city_food_admins", { method: "POST", body: JSON.stringify([{ user_id: user.id }]) });
-      }
-      return reply({ ok: true, permissions: "admin" });
-    }
-
-
     if (route === "reservation-qr" && method === "GET") {
       const user = await authenticatedUser(req);
       if (!user?.id) return fail("سجّل الدخول لعرض رمز الحجز", 401);
