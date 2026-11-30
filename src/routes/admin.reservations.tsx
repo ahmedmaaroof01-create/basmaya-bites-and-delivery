@@ -8,7 +8,7 @@ import { AdminNav } from "@/components/AdminNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getAdminAccessToken, loadAdminReservations, loadAdminTables, updateAdminReservation, adminCheckInReservation, saveAdminTable, deleteAdminTable, type ReservationRecord } from "@/lib/supabase-api";
+import { getAdminAccessToken, loadAdminReservations, loadAdminTables, updateAdminReservation, previewAdminCheckIn, adminCheckInReservation, saveAdminTable, deleteAdminTable, type AdminCheckInPreview, type ReservationRecord } from "@/lib/supabase-api";
 
 type BarcodeDetectorConstructor = new (options: { formats: string[] }) => { detect(source: HTMLVideoElement): Promise<{ rawValue?: string }[]> };
 type BarcodeWindow = Window & { BarcodeDetector?: BarcodeDetectorConstructor };
@@ -29,6 +29,8 @@ function AdminReservations() {
   const [error, setError] = useState("");
   const [qrInput, setQrInput] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
+  const [checkInPreview, setCheckInPreview] = useState<AdminCheckInPreview | null>(null);
+  const [previewingQr, setPreviewingQr] = useState(false);
   const [tableDraft, setTableDraft] = useState({ table_code: "", display_name: "", capacity: 2, area_name: "الصالة", sort_order: 0 });
   const [savingTable, setSavingTable] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -72,14 +74,34 @@ function AdminReservations() {
     finally { setBusyId(""); }
   }
 
+  async function previewCheckIn(qrPayload: string) {
+    const value = qrPayload.trim();
+    if (!value) return;
+    setPreviewingQr(true);
+    setCheckInPreview(null);
+    try {
+      const preview = await previewAdminCheckIn(token, value);
+      setQrInput(value);
+      setCheckInPreview(preview);
+      if (!preview.canCheckIn) toast.error(preview.reason || "لا يمكن تسجيل الحضور لهذا الحجز الآن");
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : "تعذر قراءة تفاصيل الحجز");
+    } finally { setPreviewingQr(false); }
+  }
+
   async function checkIn(event: React.FormEvent) {
     event.preventDefault();
-    if (!qrInput.trim()) return;
+    await previewCheckIn(qrInput);
+  }
+
+  async function confirmCheckIn() {
+    if (!checkInPreview?.canCheckIn || !qrInput.trim()) return;
     setCheckingIn(true);
     try {
       await adminCheckInReservation(token, qrInput.trim());
       toast.success("تم التحقق من الرمز وتسجيل حضور الزبون");
       setQrInput("");
+      setCheckInPreview(null);
       await load();
     } catch (reason) { toast.error(reason instanceof Error ? reason.message : "تعذر التحقق من الرمز"); }
     finally { setCheckingIn(false); }
@@ -122,7 +144,7 @@ function AdminReservations() {
         if (codes?.[0]?.rawValue) {
           setQrInput(codes[0].rawValue);
           stopCamera();
-          toast.success("تمت قراءة رمز QR؛ اضغط تأكيد الحضور");
+          void previewCheckIn(codes[0].rawValue);
           return;
         }
       } catch { /* wait for the next camera frame */ }
@@ -171,7 +193,7 @@ function AdminReservations() {
           <form onSubmit={checkIn} className="space-y-3">
             <Label htmlFor="reservation-qr-value">محتوى رمز QR</Label>
             <Input id="reservation-qr-value" dir="ltr" value={qrInput} onChange={(event) => setQrInput(event.target.value)} placeholder="امسح الرمز أو الصق محتواه هنا" />
-            <div className="flex flex-wrap gap-2"><Button type="submit" disabled={checkingIn || !qrInput.trim()}>{checkingIn ? "جارٍ التحقق…" : "تأكيد حضور الزبون"}</Button><Button type="button" variant="outline" onClick={cameraActive ? stopCamera : () => void startCamera()}>{cameraActive ? <CameraOff className="ml-2 size-4" /> : <Camera className="ml-2 size-4" />}{cameraActive ? "إيقاف الكاميرا" : "فتح الكاميرا"}</Button></div>
+            <div className="flex flex-wrap gap-2"><Button type="submit" disabled={checkingIn || previewingQr || !qrInput.trim()}>{previewingQr ? "جارٍ جلب تفاصيل الحجز…" : "عرض تفاصيل الحجز"}</Button><Button type="button" variant="outline" onClick={cameraActive ? stopCamera : () => void startCamera()}>{cameraActive ? <CameraOff className="ml-2 size-4" /> : <Camera className="ml-2 size-4" />}{cameraActive ? "إيقاف الكاميرا" : "فتح الكاميرا"}</Button></div>
           </form>
           <div className="overflow-hidden rounded-xl border bg-black">{cameraActive ? <video ref={videoRef} autoPlay muted playsInline className="aspect-video w-full object-cover" /> : <div className="grid aspect-video place-items-center p-4 text-center text-xs text-muted-foreground">معاينة الكاميرا تظهر هنا عند تشغيل المسح المدعوم من المتصفح.</div>}</div>
         </div>
@@ -205,6 +227,37 @@ function AdminReservations() {
           </div>
         </article>)}
       </section>
+
+      {checkInPreview && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !checkingIn) setCheckInPreview(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="checkin-review-title" className="my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border bg-card p-5 shadow-2xl sm:p-7">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div><p className="text-sm font-semibold text-primary">تمت قراءة رمز QR</p><h2 id="checkin-review-title" className="mt-1 text-2xl font-extrabold">مراجعة بيانات الحجز</h2><p className="mt-1 text-sm text-muted-foreground">تحقق من هوية الزبون وموعده قبل تسجيل الوصول.</p></div>
+              <Button type="button" variant="outline" disabled={checkingIn} onClick={() => setCheckInPreview(null)}>إغلاق</Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">اسم الزبون</div><div className="mt-1 font-bold">{checkInPreview.reservation.customer_name || "غير متوفر"}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">رقم الهاتف</div><div className="mt-1 font-bold" dir="ltr">{checkInPreview.reservation.customer_phone || "غير متوفر"}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">رقم الحجز</div><div className="mt-1 font-bold">#{checkInPreview.reservation.reservation_number}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">حالة الحجز</div><div className="mt-1 font-bold">{checkInPreview.reservation.status}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">موعد الحجز</div><div className="mt-1 font-bold">{new Date(checkInPreview.reservation.starts_at).toLocaleString("ar-IQ", { dateStyle: "full", timeStyle: "short" })}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">عدد الأشخاص</div><div className="mt-1 font-bold">{checkInPreview.reservation.party_size} أشخاص</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">الطاولة</div><div className="mt-1 font-bold">{checkInPreview.reservation.city_food_restaurant_tables?.display_name || "لم تخصص بعد"}{checkInPreview.reservation.city_food_restaurant_tables?.table_code ? " · " + checkInPreview.reservation.city_food_restaurant_tables.table_code : ""}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">قيمة الطلب المسبق</div><div className="mt-1 font-bold">{formatIQD(Number(checkInPreview.reservation.preorder_subtotal || 0))}</div></div>
+            </div>
+            <div className="mt-4 rounded-xl border p-4">
+              <h3 className="font-bold">الأصناف المطلوبة مسبقاً</h3>
+              {checkInPreview.reservation.items?.length ? <div className="mt-3 space-y-2">{checkInPreview.reservation.items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.product_name} × {item.quantity}</span><span className="font-semibold tabular-nums">{formatIQD(Number(item.line_total))}</span></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">لا توجد أصناف مسبقة.</p>}
+              {checkInPreview.reservation.notes && <p className="mt-3 border-t pt-3 text-sm text-muted-foreground">ملاحظات: {checkInPreview.reservation.notes}</p>}
+            </div>
+            {!checkInPreview.canCheckIn && <p role="alert" className="mt-4 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{checkInPreview.reason || "لا يمكن تسجيل الحضور لهذا الحجز."}</p>}
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" disabled={checkingIn} onClick={() => setCheckInPreview(null)}>إلغاء</Button>
+              <Button type="button" disabled={!checkInPreview.canCheckIn || checkingIn} onClick={() => void confirmCheckIn()}>{checkingIn ? "جارٍ تسجيل الحضور…" : "تأكيد حضور الزبون"}</Button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {reviewReservation && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewReservation(null); }}>
