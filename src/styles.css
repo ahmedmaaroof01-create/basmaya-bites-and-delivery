@@ -248,3 +248,35 @@
 @media (hover: hover) and (pointer: fine) { .rb-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px oklch(0 0 0 / .22); } }
 @keyframes mat3amkom-rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .rb-reveal { animation: none !important; } .rb-card { transition: none !important; } }
+
+/* Hash-selected admin workspaces: show one management area at a time. */
+body:has(#products:target) #restaurant-settings,
+body:has(#products:target) #delivery-areas,
+body:has(#products:target) #categories,
+body:has(#products:target) #notifications,
+body:has(#products:target) #finance,
+body:has(#restaurant-settings:target) #products,
+body:has(#restaurant-settings:target) #delivery-areas,
+body:has(#restaurant-settings:target) #categories,
+body:has(#restaurant-settings:target) #notifications,
+body:has(#restaurant-settings:target) #finance,
+body:has(#delivery-areas:target) #products,
+body:has(#delivery-areas:target) #restaurant-settings,
+body:has(#delivery-areas:target) #categories,
+body:has(#delivery-areas:target) #notifications,
+body:has(#delivery-areas:target) #finance,
+body:has(#categories:target) #products,
+body:has(#categories:target) #restaurant-settings,
+body:has(#categories:target) #delivery-areas,
+body:has(#categories:target) #notifications,
+body:has(#categories:target) #finance,
+body:has(#notifications:target) #products,
+body:has(#notifications:target) #restaurant-settings,
+body:has(#notifications:target) #delivery-areas,
+body:has(#notifications:target) #categories,
+body:has(#notifications:target) #finance,
+body:has(#finance:target) #products,
+body:has(#finance:target) #restaurant-settings,
+body:has(#finance:target) #delivery-areas,
+body:has(#finance:target) #categories,
+body:has(#finance:target) #notifications { display: none; }
