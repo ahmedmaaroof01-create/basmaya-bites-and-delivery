@@ -267,7 +267,7 @@ Deno.serve(async (req: Request) => {
       const payload = cleanText(input.qrPayload, 500);
       const verified = await verifyReservationQr(payload);
       if (!verified) return fail("رمز QR غير صالح أو منتهي الصلاحية", 401);
-      const rows = await db(`city_food_reservations?select=id,status,ends_at,qr_token_hash,qr_used_at&id=eq.${verified.id}&limit=1`);
+      const rows = await db(`city_food_reservations?select=id,status,starts_at,ends_at,qr_token_hash,qr_used_at&id=eq.${verified.id}&limit=1`);
       const reservation = rows[0];
       if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash || await sha256(payload) !== reservation.qr_token_hash) return fail("الحجز غير صالح أو سبق تسجيل حضوره", 409);
       const now = Date.now();
