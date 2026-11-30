@@ -253,7 +253,7 @@ function ReservationsPage() {
               <p className="mt-2 text-sm">قيمة الطعام المسبق: <strong>{formatIQD(Number(reservation.preorder_subtotal || 0))}</strong></p>
               {reservation.items?.length ? <ul className="mt-3 space-y-1 text-sm text-muted-foreground">{reservation.items.map((item) => <li key={item.id}>{item.product_name} × {item.quantity}</li>)}</ul> : <p className="mt-3 text-sm text-muted-foreground">لم يتم اختيار طعام مسبق.</p>}
             </div>
-            {reservation.status === "confirmed" && !reservation.qrPayload && qrImages[reservation.id] && <img src={qrImages[reservation.id]} alt="رمز QR لتأكيد الحضور" className="mx-auto w-40 rounded-lg bg-white p-2" />}
+            {reservation.status === "confirmed" && qrImages[reservation.id] && <img src={qrImages[reservation.id]} alt="رمز QR لتأكيد الحضور" className="mx-auto w-40 rounded-lg bg-white p-2" />}
             {reservation.status === "confirmed" && qrImages[reservation.id] && <div className="text-center text-xs text-muted-foreground">اعرض الرمز عند الاستقبال لتأكيد حضورك</div>}
             {reservation.status === "checked_in" && <div className="flex items-center justify-center rounded-xl bg-primary/10 p-5 text-center text-sm font-semibold text-primary"><QrCode className="ml-2 size-5" /> تم تسجيل حضورك</div>}
           </article>)}
