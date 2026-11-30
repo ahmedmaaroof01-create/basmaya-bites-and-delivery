@@ -145,3 +145,22 @@
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .rb-card:hover { transform: none; }
 }
+
+/* Admin interaction layer: restrained Liner surfaces with accessible motion. */
+.admin-metric-card {
+  background: linear-gradient(145deg, color-mix(in oklch, var(--card) 96%, var(--primary) 4%), var(--card));
+  transition: border-color .22s ease, transform .22s ease, box-shadow .22s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .admin-metric-card:hover {
+    border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px oklch(0 0 0 / .18);
+  }
+}
+.admin-section {
+  animation: mat3amkom-card-in .45s cubic-bezier(.2,.7,.2,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-metric-card, .admin-section { animation: none !important; transition: none !important; }
+}
