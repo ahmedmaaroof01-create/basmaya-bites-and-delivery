@@ -53,7 +53,7 @@ function CartPage() {
     catch { toast.error("تعذر حفظ العناوين على هذا الجهاز"); }
   }
   function saveCurrentAddress() {
-    if (!addr.name.trim() || !/^07\\d{9}$/.test(addr.phone.replace(/\\s/g, "")) || !addr.complex || !addr.block.trim() || !addr.building.trim() || !addr.apartment.trim()) {
+    if (!addr.name.trim() || !/^07\d{9}$/.test(addr.phone.replace(/\s/g, "")) || !addr.complex || !addr.block.trim() || !addr.building.trim() || !addr.apartment.trim()) {
       toast.error("أكمل الاسم والهاتف وعنوان بسماية قبل حفظه"); return;
     }
     const id = selectedAddressId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
