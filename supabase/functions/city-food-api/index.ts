@@ -289,10 +289,8 @@ Deno.serve(async (req: Request) => {
       const rows = await db(`city_food_reservations?select=*,city_food_restaurant_tables(table_code,display_name),city_food_reservation_items(id,product_name,quantity,line_total)&id=eq.${encodeURIComponent(verified.id)}&limit=1`);
       const reservation = rows[0];
       if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash || await sha256(payload) !== reservation.qr_token_hash) return fail("الحجز غير صالح أو سبق تسجيل حضوره", 409);
-      const now = Date.now();
-      const starts = new Date(reservation.starts_at).getTime();
-      const ends = new Date(reservation.ends_at).getTime();
-      const canCheckIn = now >= starts - 2 * 60 * 60 * 1000 && now <= ends + 2 * 60 * 60 * 1000;
+      // Check-in is not restricted by reservation time; QR authenticity and reservation state remain enforced.
+      const canCheckIn = true;
       return reply({
         canCheckIn,
         reason: canCheckIn ? null : "رمز الحضور خارج وقت الحجز",
@@ -311,10 +309,7 @@ Deno.serve(async (req: Request) => {
       const rows = await db(`city_food_reservations?select=id,status,starts_at,ends_at,qr_token_hash,qr_used_at&id=eq.${verified.id}&limit=1`);
       const reservation = rows[0];
       if (!reservation || reservation.status !== "confirmed" || reservation.qr_used_at || !reservation.qr_token_hash || await sha256(payload) !== reservation.qr_token_hash) return fail("الحجز غير صالح أو سبق تسجيل حضوره", 409);
-      const now = Date.now();
-      const starts = new Date(reservation.starts_at).getTime();
-      const ends = new Date(reservation.ends_at).getTime();
-      if (now < starts - 2 * 60 * 60 * 1000 || now > ends + 2 * 60 * 60 * 1000) return fail("رمز الحضور خارج وقت الحجز", 409);
+
       const actor = await authenticatedUser(req);
       await db(`city_food_reservations?id=eq.${verified.id}`, { method: "PATCH", body: JSON.stringify({ status: "checked_in", qr_used_at: new Date().toISOString(), checked_in_by: actor?.id || null, updated_at: new Date().toISOString() }) });
       await db("city_food_reservation_events", { method: "POST", body: JSON.stringify([{ reservation_id: verified.id, previous_status: "confirmed", new_status: "checked_in", actor_user_id: actor?.id || null, note: "تم تأكيد حضور الزبون عبر QR" }]) });
