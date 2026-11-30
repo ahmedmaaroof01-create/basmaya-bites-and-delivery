@@ -56,7 +56,7 @@ const categoryEmoji: Record<string, string> = {
 type CategoryRow = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order: number };
 type ProductRow = {
   id: string; name_ar: string; description_ar: string | null; price_iqd: number | string | null; base_price: number | string;
-  large_price_iqd: number | string | null; is_available: boolean; image_path: string | null;
+  large_price_iqd: number | string | null; is_available: boolean; is_featured: boolean; image_path: string | null;
   category_id: string | null; sort_order: number; image_url: string | null;
 };
 type DeliveryAreaRow = { id: string; delivery_fee: number | string; minimum_order: number | string; estimated_minutes?: number | null };
@@ -66,7 +66,7 @@ export type StorefrontData = { categories: Category[]; menu: MenuItem[]; deliver
 export async function loadStorefront(): Promise<StorefrontData> {
   const [cats, products, areas, configData] = await Promise.all([
     request<CategoryRow[]>("/rest/v1/city_food_categories?select=id,slug,name_ar,icon_emoji,sort_order&is_active=eq.true&order=sort_order.asc"),
-    request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
+    request<ProductRow[]>("/rest/v1/city_food_products?select=id,name_ar,description_ar,price_iqd,base_price,large_price_iqd,is_available,is_featured,image_path,image_url,category_id,sort_order&is_available=eq.true&order=sort_order.asc"),
     request<DeliveryAreaRow[]>("/rest/v1/city_food_delivery_areas?select=id,delivery_fee,minimum_order,estimated_minutes&is_active=eq.true&order=sort_order.asc"),
     functionRequest<{ trialMode: boolean; syntheticDataOnly: boolean; deliveryFee: number; freeDeliveryThreshold: number; restaurantAddress: string; openingHours: string; logoUrl: string }>("storefront-config"),
   ]);
@@ -83,6 +83,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       emoji: cats.find((c) => c.id === p.category_id)?.icon_emoji || categoryEmoji[cats.find((c) => c.id === p.category_id)?.slug || "other"] || "🍽️",
       ...((p.image_path || p.image_url) ? { imageUrl: p.image_path || p.image_url || "" } : {}),
       available: p.is_available === true,
+      popular: p.is_featured === true,
       sizes: large !== null && large > price
         ? [{ id: "regular", label: "عادي", priceDelta: 0 }, { id: "large", label: "كبير", priceDelta: large - price }]
         : [],
