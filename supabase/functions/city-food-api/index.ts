@@ -218,7 +218,12 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "admin/reservations" && method === "GET") {
       const rows = await db("city_food_reservations?select=*,city_food_restaurant_tables(id,table_code,display_name,capacity),city_food_reservation_items(*)&order=starts_at.asc&limit=300");
-      return reply({ reservations: rows });
+      // Normalize the embedded PostgREST relation to the field consumed by the admin UI.
+      const reservations = (rows || []).map((reservation: any) => ({
+        ...reservation,
+        items: reservation.city_food_reservation_items || [],
+      }));
+      return reply({ reservations });
     }
     if (route === "admin/reservations" && method === "PATCH") {
       const input = await body(req);
