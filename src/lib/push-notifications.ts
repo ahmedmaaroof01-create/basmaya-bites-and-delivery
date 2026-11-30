@@ -1,13 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 
 const PUBLIC_VAPID_KEY = import.meta.env["VITE_WEB_PUSH_PUBLIC_KEY"] as string | undefined;
-const SUPABASE_URL = "https://lckumqvlxnvbatigoxww.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nDeXW68IsbEPhPXHl-1LyQ_GG3d7s5t";
+const SUPABASE_URL = import.meta.env["VITE_SUPABASE_URL"] as string | undefined;
+const SUPABASE_PUBLISHABLE_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_ANON_KEY"]) as string | undefined;
 
 function applicationServerKey(value: string): Uint8Array {
   const padding = "=".repeat((4 - value.length % 4) % 4);
-  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(base64);
+  const raw = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
 
@@ -15,13 +14,10 @@ async function saveSubscription(method: "POST" | "DELETE", subscription: PushSub
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("سجّل الدخول أولاً لتفعيل إشعارات الطلبات");
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/push-subscriptions`, {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error("إعدادات الاتصال بالخادم غير مكتملة");
+  const response = await fetch(`${SUPABASE_URL.replace(/\\/$/, "")}/functions/v1/push-subscriptions`, {
     method,
-    headers: {
-      apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(method === "POST" ? subscription.toJSON() : { endpoint: subscription.endpoint }),
   });
   const result = await response.json().catch(() => ({}));
@@ -38,11 +34,7 @@ export async function enableOrderPushNotifications() {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("لم يتم منح إذن الإشعارات");
   const registration = await navigator.serviceWorker.ready;
-  const existing = await registration.pushManager.getSubscription();
-  const subscription = existing || await registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: applicationServerKey(PUBLIC_VAPID_KEY),
-  });
+  const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(PUBLIC_VAPID_KEY) });
   await saveSubscription("POST", subscription);
   return subscription;
 }
