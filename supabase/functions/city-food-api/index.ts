@@ -398,7 +398,11 @@ Deno.serve(async (req: Request) => {
         })
       });
       const order = Array.isArray(created) ? created[0] : created;
-      const customer = await authenticatedUser(req);
+      // Authentication lookup is optional after commit (guest checkout is supported).
+      // A transient Auth API failure must not hide a successfully-created order.
+      let customer: any = null;
+      try { customer = await authenticatedUser(req); }
+      catch (error) { console.warn("customer lookup skipped after successful order commit", order.order_number, error); }
       // The order is already committed by the RPC. Follow-up metadata and notifications
       // must never turn a successful order creation into a checkout failure.
       try {
