@@ -11,7 +11,7 @@ export function SafeImage({ src, alt, className = "" }: SafeImageProps) {
   if (!src || failedSrc === src) {
     return (
       <div className={`grid place-items-center bg-muted text-2xl text-muted-foreground ${className}`} role="img" aria-label={alt}>
-        <span aria-hidden="true">🍽️</span>
+        <span className="px-2 text-center text-xs font-medium">الصورة غير متاحة</span>
       </div>
     );
   }
