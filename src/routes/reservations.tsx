@@ -89,7 +89,7 @@ function ReservationsPage() {
         if (!active) return;
         setPhone(initialPhone);
         setPhoneVerified(Boolean(user?.phone && data.session?.access_token));
-        setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3am_customer_name") || ""));
+        setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3amkom_customer_name") || ""));
         setSessionReady(true);
         if (user?.phone) void refreshReservations();
       } catch (error) {
@@ -211,7 +211,7 @@ function ReservationsPage() {
     return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">الحجوزات والطلبات المسبقة</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك. لا يتطلب الحجز رمز تحقق.</p></div>
+        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">الحجوزات والطلبات المسبقة</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وتحقق من رقم هاتفك برسالة SMS قبل إرسال الحجز.</p></div>
         <span className="text-sm text-muted-foreground">حسابك الرقمي محفوظ على هذا الجهاز</span>
       </header>
       <div className="mb-6 flex gap-2 border-b">
@@ -248,7 +248,7 @@ function ReservationsPage() {
                 <div><Label htmlFor="reservation-duration">مدة الحجز</Label><select id="reservation-duration" value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value={60}>ساعة</option><option value={90}>ساعة ونصف</option><option value={120}>ساعتان</option><option value={180}>ثلاث ساعات</option></select></div>
                 <div className="sm:col-span-2"><Label htmlFor="reservation-notes">ملاحظات خاصة</Label><Input id="reservation-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="مثلاً: طاولة عائلية أو كرسي طفل" /></div>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز. رقم الهاتف للتواصل معك عند الحاجة.</p>
+              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر. يجب التحقق من رقم الهاتف قبل إرسال الحجز.</p>
             </section>
             <section className="rb-reveal rounded-2xl border bg-card p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><Utensils className="size-5 text-primary" /> اختر الطعام مسبقاً</h2><span className="text-xs text-muted-foreground">{selectedItems.length} أصناف</span></div>
