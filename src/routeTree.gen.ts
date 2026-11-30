@@ -15,6 +15,9 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as TrackIndexRouteImport } from './routes/track.index'
 import { Route as TrackOrderIdRouteImport } from './routes/track.$orderId'
+import { Route as AdminReservationsRouteImport } from './routes/admin.reservations'
+import { Route as MyOrdersRouteImport } from './routes/my-orders'
+import { Route as ReservationsRouteImport } from './routes/reservations'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,12 +49,30 @@ const TrackOrderIdRoute = TrackOrderIdRouteImport.update({
   path: '/track/$orderId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminReservationsRoute = AdminReservationsRouteImport.update({
+  id: '/admin/reservations',
+  path: '/admin/reservations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyOrdersRoute = MyOrdersRouteImport.update({
+  id: '/my-orders',
+  path: '/my-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReservationsRoute = ReservationsRouteImport.update({
+  id: '/reservations',
+  path: '/reservations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/track/$orderId': typeof TrackOrderIdRoute
+  '/admin/reservations': typeof AdminReservationsRoute
+  '/my-orders': typeof MyOrdersRoute
+  '/reservations': typeof ReservationsRoute
   '/admin/': typeof AdminIndexRoute
   '/track/': typeof TrackIndexRoute
 }
@@ -60,6 +81,9 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/track/$orderId': typeof TrackOrderIdRoute
+  '/admin/reservations': typeof AdminReservationsRoute
+  '/my-orders': typeof MyOrdersRoute
+  '/reservations': typeof ReservationsRoute
   '/admin': typeof AdminIndexRoute
   '/track': typeof TrackIndexRoute
 }
@@ -69,6 +93,9 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/track/$orderId': typeof TrackOrderIdRoute
+  '/admin/reservations': typeof AdminReservationsRoute
+  '/my-orders': typeof MyOrdersRoute
+  '/reservations': typeof ReservationsRoute
   '/admin/': typeof AdminIndexRoute
   '/track/': typeof TrackIndexRoute
 }
@@ -84,6 +111,9 @@ export interface FileRouteTypes {
     | '/cart'
     | '/admin/orders'
     | '/track/$orderId'
+    | '/admin/reservations'
+    | '/my-orders'
+    | '/reservations'
     | '/admin/'
     | '/track/'
   fileRoutesById: FileRoutesById
@@ -93,6 +123,9 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   TrackOrderIdRoute: typeof TrackOrderIdRoute
+  AdminReservationsRoute: typeof AdminReservationsRoute
+  MyOrdersRoute: typeof MyOrdersRoute
+  ReservationsRoute: typeof ReservationsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   TrackIndexRoute: typeof TrackIndexRoute
 }
@@ -140,6 +173,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/track/$orderId'
       preLoaderRoute: typeof TrackOrderIdRouteImport
       parentRoute: typeof rootRouteImport
+    },
+    '/admin/reservations': {
+      id: '/admin/reservations'
+      path: '/admin/reservations'
+      fullPath: '/admin/reservations'
+      preLoaderRoute: typeof AdminReservationsRouteImport
+      parentRoute: typeof rootRouteImport
+    },
+    '/my-orders': {
+      id: '/my-orders'
+      path: '/my-orders'
+      fullPath: '/my-orders'
+      preLoaderRoute: typeof MyOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    },
+    '/reservations': {
+      id: '/reservations'
+      path: '/reservations'
+      fullPath: '/reservations'
+      preLoaderRoute: typeof ReservationsRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -149,6 +203,9 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   TrackOrderIdRoute: TrackOrderIdRoute,
+  AdminReservationsRoute: AdminReservationsRoute,
+  MyOrdersRoute: MyOrdersRoute,
+  ReservationsRoute: ReservationsRoute,
   AdminIndexRoute: AdminIndexRoute,
   TrackIndexRoute: TrackIndexRoute,
 }
