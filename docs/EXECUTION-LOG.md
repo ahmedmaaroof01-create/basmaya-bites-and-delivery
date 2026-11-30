@@ -190,3 +190,14 @@
 - مراجعة Supabase Security Advisor بعد الإضافة: لا توجد ملاحظات RLS جديدة على جداول الحجوزات. تم دمج سياسات قراءة العميل والمدير، ونقل btree_gist إلى schema extensions، وإضافة فهارس لمفاتيح الربط.
 - تبقى ملاحظات RLS-enabled/no-policy على city_food_expenses والجداول القديمة؛ هذا متعمد حالياً لأن الوصول إليها يتم عبر Edge Function بعد التحقق من صلاحية المدير وباستخدام service role، ولا يوجد وصول مباشر من العميل. يجب إبقاء هذا النمط وعدم منح صلاحيات عامة.
 - بقيت تحذيرات Security Advisor على دوال ATHAR القديمة وإعداد حماية كلمات المرور، وهي خارج نطاق جداول المطعم ولم يتم تعديلها.
+
+
+## إغلاق مرحلة الحجوزات والطلب المسبق — 2026-11-30
+- PR #12 مدمج في `main`: https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/pull/12
+- Merge commit: `daa0ce0ec87b32112e53f50d6640061f6d57c4e2`.
+- CI: [run #46363692217](https://github.com/ahmedmaaroof01-create/basmaya-bites-and-delivery/actions/runs/46363692217) — **success**: ESLint, Vitest, Production Build, Supabase Edge Function health check.
+- Edge Function `city-food-api` v28 ACTIVE.
+- تم تنفيذ جداول العملاء والحجوزات والطاولات وعناصر الطلب المسبق وسجل الأحداث، مع RLS وقيود تعارض الطاولات.
+- تمت إضافة صفحات العميل والإدارة وربطها بالـ APIs.
+- لم يتم تنفيذ نشر Vercel من هذا الدمج.
+- اختبارات SMS OTP والحسابين وعملية QR الفعلية على جهاز حقيقي تبقى بوابات قبول ميدانية.
