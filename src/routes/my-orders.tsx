@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { formatIQD } from "@/lib/pricing";
 import { loadMyOrders, type CustomerOrder } from "@/lib/supabase-api";
 import { STATUS_LABELS } from "@/lib/store";
+import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 
 export const Route = createFileRoute("/my-orders")({
   head: () => ({ meta: [
@@ -48,6 +49,7 @@ function MyOrdersPage() {
         </Button>
       </div>
 
+      <div className="mb-6"><PushNotificationSettings /></div>
       {loading ? (
         <p className="py-12 text-center text-muted-foreground">جارٍ تحميل طلباتك…</p>
       ) : error ? (
