@@ -542,7 +542,7 @@ Deno.serve(async (req: Request) => {
       const monthStart = `${today.slice(0, 7)}-01`;
       const from = url.searchParams.get("from") || monthStart;
       const to = url.searchParams.get("to") || today;
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
       const [orders, expenses] = await Promise.all([
         db("city_food_orders?select=id,order_number,customer_name,status,subtotal,delivery_fee,discount,total,created_at,payment_status,source"),
         db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
@@ -565,7 +565,7 @@ Deno.serve(async (req: Request) => {
       const paymentMethod = cleanText(input.payment_method, 30) || "cash";
       if (!Number.isSafeInteger(amount) || amount <= 0) return fail("قيمة المصروف يجب أن تكون رقماً موجباً");
       if (!category) return fail("تصنيف المصروف مطلوب");
-      if (expenseDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(expenseDate)) return fail("تاريخ المصروف غير صالح");
+      if (expenseDate && !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return fail("تاريخ المصروف غير صالح");
       const rows = await db("city_food_expenses", { method: "POST", body: JSON.stringify([{ amount_iqd: amount, category, description, expense_date: expenseDate || baghdadDateKey(), payment_method: paymentMethod }]) });
       return reply({ ok: true, expense: rows?.[0] || null }, 201);
     }
@@ -582,7 +582,7 @@ Deno.serve(async (req: Request) => {
       const monthStart = `${today.slice(0, 7)}-01`;
       const from = url.searchParams.get("from") || monthStart;
       const to = url.searchParams.get("to") || today;
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(from) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
       const [orders, expenses] = await Promise.all([
         db("city_food_orders?select=status,total,created_at,payment_status"),
         db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
@@ -604,7 +604,7 @@ Deno.serve(async (req: Request) => {
       const paymentMethod = cleanText(input.payment_method, 30) || "cash";
       if (!Number.isSafeInteger(amount) || amount <= 0) return fail("قيمة المصروف يجب أن تكون رقماً موجباً");
       if (!category) return fail("تصنيف المصروف مطلوب");
-      if (expenseDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(expenseDate)) return fail("تاريخ المصروف غير صالح");
+      if (expenseDate && !/^\d{4}-\d{2}-\d{2}$/.test(expenseDate)) return fail("تاريخ المصروف غير صالح");
       const rows = await db("city_food_expenses", { method: "POST", body: JSON.stringify([{ amount_iqd: amount, category, description, expense_date: expenseDate || baghdadDateKey(), payment_method: paymentMethod }]) });
       return reply({ ok: true, expense: rows?.[0] || null }, 201);
     }
