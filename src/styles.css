@@ -168,3 +168,37 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* Liner-inspired motion layer, built locally with existing design tokens. */
+.rb-reveal { animation: rb-rise-in .52s cubic-bezier(.2,.72,.22,1) both; }
+.rb-card {
+  transform: translateZ(0);
+  transition: transform .24s cubic-bezier(.2,.72,.22,1), border-color .24s ease, box-shadow .24s ease, background-color .24s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rb-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in oklch, var(--primary) 62%, var(--border));
+    box-shadow: 0 14px 34px oklch(0 0 0 / .2), 0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent);
+  }
+  .storefront-product:hover img { transform: scale(1.055); }
+}
+.rb-card:active, button:active { transform: scale(.985); }
+.storefront-product img { transition: transform .5s cubic-bezier(.2,.72,.22,1); }
+.storefront-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 20%, oklch(1 0 0 / .055) 48%, transparent 72%);
+  transform: translateX(-110%);
+  animation: rb-sheen 1.2s .25s ease-out both;
+}
+@keyframes rb-rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes rb-sheen { to { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) {
+  .rb-reveal, .storefront-hero::after { animation: none !important; }
+  .rb-card, .storefront-product img { transition: none !important; }
+  .rb-card:active, button:active { transform: none; }
+}

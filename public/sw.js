@@ -20,7 +20,7 @@ self.addEventListener("push", (event) => {
   let targetUrl = "/";
   try { const parsed = new URL(rawUrl, self.location.origin); if (parsed.origin === self.location.origin) targetUrl = parsed.pathname + parsed.search + parsed.hash; }
   catch { targetUrl = "/"; }
-  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", data: { url: targetUrl }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "mat3amkom-update", renotify: false }));
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/favicon.png", data: { url: targetUrl }, tag: typeof payload.tag === "string" ? payload.tag.slice(0, 100) : "mat3amkom-update", renotify: false, silent: false }));
 });
 
 self.addEventListener("notificationclick", (event) => {

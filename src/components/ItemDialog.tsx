@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { MenuItem } from "@/lib/menu-data";
 import { formatIQD, unitPrice } from "@/lib/pricing";
 import { actions } from "@/lib/store";
+import { SafeImage } from "@/components/SafeImage";
 
 export function ItemDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   return (
@@ -27,7 +28,7 @@ function ItemForm({ item, onDone }: { item: MenuItem; onDone: () => void }) {
   return (
     <>
       <DialogHeader className="text-right">
-        <div className="mb-2 h-40 overflow-hidden rounded-xl bg-secondary">{item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-sm text-muted-foreground">لا توجد صورة متاحة</div>}</div>
+        <div className="mb-2 h-40 overflow-hidden rounded-xl bg-secondary"><SafeImage src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /></div>
         <DialogTitle className="text-xl">{item.name}</DialogTitle>
         <DialogDescription>{item.description}</DialogDescription>
       </DialogHeader>
