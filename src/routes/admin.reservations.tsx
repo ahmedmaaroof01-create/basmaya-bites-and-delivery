@@ -34,6 +34,8 @@ function AdminReservations() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+  const [reviewReservation, setReviewReservation] = useState<ReservationRecord | null>(null);
+  const [reviewTableId, setReviewTableId] = useState("");
 
   async function load() {
     setLoading(true); setError("");
@@ -48,14 +50,15 @@ function AdminReservations() {
 
   useEffect(() => { void load(); }, []);
 
-  async function update(reservation: ReservationRecord, status: string) {
+  async function update(reservation: ReservationRecord, status: string, tableId?: string | null): Promise<boolean> {
     setBusyId(reservation.id);
     try {
-      const result = await updateAdminReservation(token, { id: reservation.id, status });
+      const result = await updateAdminReservation(token, { id: reservation.id, status, ...(status === "confirmed" ? { tableId: tableId || null } : {}) });
       if (result.qrPayload) setQrInput(result.qrPayload);
       toast.success(status === "confirmed" ? "تم تأكيد الحجز وإصدار رمز QR" : "تم تحديث حالة الحجز");
       await load();
-    } catch (reason) { toast.error(reason instanceof Error ? reason.message : "تعذر تحديث الحجز"); }
+      return true;
+    } catch (reason) { toast.error(reason instanceof Error ? reason.message : "تعذر تحديث الحجز"); return false; }
     finally { setBusyId(""); }
   }
 
@@ -194,7 +197,7 @@ function AdminReservations() {
         {reservations.map((reservation) => <article key={reservation.id} className="rounded-2xl border bg-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><div className="flex items-center gap-2"><h3 className="font-bold">حجز #{reservation.reservation_number}</h3><span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs text-primary">{reservation.status}</span></div><p className="mt-2 text-sm">{reservation.customer_name} · <span dir="ltr">{reservation.customer_phone}</span></p><p className="mt-1 text-sm text-muted-foreground">{new Date(reservation.starts_at).toLocaleString("ar-IQ", { dateStyle: "medium", timeStyle: "short" })} · {reservation.party_size} أشخاص</p></div>
-            <div className="flex gap-2">{reservation.status === "pending" && <><Button size="sm" disabled={busyId === reservation.id} onClick={() => void update(reservation, "confirmed")}><CheckCircle2 className="ml-1 size-4" /> تأكيد</Button><Button size="sm" variant="destructive" disabled={busyId === reservation.id} onClick={() => void update(reservation, "rejected")}>رفض</Button></>}</div>
+            <div className="flex gap-2">{reservation.status === "pending" && <><Button size="sm" disabled={busyId === reservation.id} onClick={() => { setReviewReservation(reservation); setReviewTableId(reservation.table_id || ""); }}><CheckCircle2 className="ml-1 size-4" /> تأكيد</Button><Button size="sm" variant="destructive" disabled={busyId === reservation.id} onClick={() => void update(reservation, "rejected")}>رفض</Button></>}</div>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-[1fr_260px]">
             <div className="rounded-xl bg-muted/40 p-3"><div className="mb-2 text-sm font-semibold">الطعام المختار مسبقاً</div>{reservation.items?.length ? <div className="space-y-1 text-sm">{reservation.items.map((item) => <div key={item.id} className="flex justify-between gap-3"><span>{item.product_name} × {item.quantity}</span><span className="tabular-nums">{formatIQD(Number(item.line_total))}</span></div>)}</div> : <p className="text-sm text-muted-foreground">لا توجد أصناف مسبقة.</p>}<div className="mt-3 border-t pt-2 text-sm font-bold">الإجمالي المسبق: {formatIQD(Number(reservation.preorder_subtotal || 0))}</div></div>
@@ -202,6 +205,46 @@ function AdminReservations() {
           </div>
         </article>)}
       </section>
+
+      {reviewReservation && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewReservation(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="reservation-review-title" className="my-auto max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-card p-5 shadow-2xl sm:p-7">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div><p className="text-sm font-semibold text-primary">مراجعة قبل الاعتماد</p><h2 id="reservation-review-title" className="mt-1 text-2xl font-extrabold">تفاصيل الحجز #{reviewReservation.reservation_number}</h2><p className="mt-1 text-sm text-muted-foreground">راجع بيانات الزبون والموعد والأصناف قبل تأكيد الحجز.</p></div>
+              <Button type="button" variant="outline" onClick={() => setReviewReservation(null)}>إغلاق</Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">اسم الزبون</div><div className="mt-1 font-bold">{reviewReservation.customer_name || "غير متوفر"}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">رقم الهاتف</div><div className="mt-1 font-bold" dir="ltr">{reviewReservation.customer_phone || "غير متوفر"}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">موعد الحجز</div><div className="mt-1 font-bold">{new Date(reviewReservation.starts_at).toLocaleString("ar-IQ", { dateStyle: "full", timeStyle: "short" })}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">عدد الأشخاص</div><div className="mt-1 font-bold">{reviewReservation.party_size} أشخاص</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">رقم الحجز</div><div className="mt-1 font-bold">#{reviewReservation.reservation_number}</div></div>
+              <div className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">حالة الطلب</div><div className="mt-1 font-bold">{reviewReservation.status}</div></div>
+            </div>
+            <div className="mt-4 rounded-xl border p-4">
+              <h3 className="font-bold">الأصناف المطلوبة مسبقاً</h3>
+              {reviewReservation.items?.length ? <div className="mt-3 space-y-2">{reviewReservation.items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.product_name} × {item.quantity}</span><span className="font-semibold tabular-nums">{formatIQD(Number(item.line_total))}</span></div>)}</div> : <p className="mt-2 text-sm text-muted-foreground">لم يطلب الزبون أصنافاً مسبقة.</p>}
+              <div className="mt-3 flex justify-between border-t pt-3 font-extrabold"><span>إجمالي الطلب المسبق</span><span>{formatIQD(Number(reviewReservation.preorder_subtotal || 0))}</span></div>
+            </div>
+            <div className="mt-4 rounded-xl border p-4">
+              <h3 className="font-bold">ملاحظات الزبون</h3>
+              <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{reviewReservation.notes?.trim() || "لا توجد ملاحظات مضافة."}</p>
+            </div>
+            <div className="mt-4">
+              <Label htmlFor="review-reservation-table">تخصيص الطاولة قبل التأكيد</Label>
+              <select id="review-reservation-table" value={reviewTableId} onChange={(event) => setReviewTableId(event.target.value)} className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3">
+                <option value="">بدون تخصيص طاولة</option>
+                {tables.filter((table) => table.is_active && table.capacity >= reviewReservation.party_size).map((table) => <option key={table.id} value={table.id}>{table.display_name} · {table.table_code} · {table.capacity} مقاعد</option>)}
+              </select>
+              <p className="mt-2 text-xs text-muted-foreground">سيعيد الخادم التحقق من سعة الطاولة وعدم تعارض الموعد قبل اعتماد الحجز.</p>
+            </div>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="destructive" disabled={busyId === reviewReservation.id} onClick={async () => { const ok = await update(reviewReservation, "rejected"); if (ok) setReviewReservation(null); }}>رفض الحجز</Button>
+              <Button type="button" disabled={busyId === reviewReservation.id} onClick={async () => { const ok = await update(reviewReservation, "confirmed", reviewTableId); if (ok) setReviewReservation(null); }}><CheckCircle2 className="ml-2 size-4" />{busyId === reviewReservation.id ? "جارٍ التنفيذ…" : "تأكيد الحجز وإصدار QR"}</Button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
