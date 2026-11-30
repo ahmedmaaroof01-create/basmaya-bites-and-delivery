@@ -6,10 +6,10 @@ import { saveTrackingCredentials } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/track/")({
   head: () => ({ meta: [
-    { title: "تتبع الطلب | ستي فود" },
-    { name: "description", content: "تابع طلبك في ستي فود باستخدام رقم الطلب ورمز التتبع." },
-    { property: "og:title", content: "تتبع الطلب | ستي فود بسماية" },
-    { property: "og:description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { title: "تتبع الطلب | مطعمكم" },
+    { name: "description", content: "تابع طلبك في مطعمكم باستخدام رقم الطلب ورمز التتبع." },
+    { property: "og:title", content: "تتبع الطلب | مطعمكم بسماية" },
+    { property: "og:description", content: "متابعة طلبات مطعمكم في بسماية وحالاتها بأمان." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
