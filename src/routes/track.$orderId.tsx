@@ -7,10 +7,10 @@ import { STATUS_LABELS } from "@/lib/store";
 
 export const Route = createFileRoute("/track/$orderId")({
   head: ({ params }) => ({ meta: [
-    { title: `تتبع الطلب ${params.orderId} | ستي فود` },
-    { name: "description", content: "حالة طلبك من ستي فود." },
-    { property: "og:title", content: "حالة الطلب | ستي فود بسماية" },
-    { property: "og:description", content: "متابعة طلبات ستي فود في بسماية وحالاتها بأمان." },
+    { title: `تتبع الطلب ${params.orderId} | مطعمكم` },
+    { name: "description", content: "حالة طلبك من مطعمكم." },
+    { property: "og:title", content: "حالة الطلب | مطعمكم بسماية" },
+    { property: "og:description", content: "متابعة طلبات مطعمكم في بسماية وحالاتها بأمان." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
