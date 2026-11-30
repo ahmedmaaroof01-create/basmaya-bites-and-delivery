@@ -543,18 +543,32 @@ Deno.serve(async (req: Request) => {
       const from = url.searchParams.get("from") || monthStart;
       const to = url.searchParams.get("to") || today;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return fail("نطاق التاريخ غير صالح");
-      const [orders, expenses] = await Promise.all([
-        db("city_food_orders?select=id,order_number,customer_name,status,subtotal,delivery_fee,discount,total,created_at,payment_status,source"),
+      const [allOrders, expenses] = await Promise.all([
+        db("city_food_orders?select=id,order_number,customer_name,customer_phone,address_text,building_letter,building_number,apartment_number,customer_note,admin_note,status,subtotal,delivery_fee,discount,total,created_at,payment_status,payment_method,source"),
         db(`city_food_expenses?select=id,amount_iqd,category,description,expense_date,payment_method,created_at&expense_date=gte.${from}&expense_date=lte.${to}&order=expense_date.desc,created_at.desc`)
       ]);
       const inRange = (order: any) => { const day = baghdadDateKey(new Date(order.created_at)); return day >= from && day <= to; };
-      const delivered = (orders || []).filter((order: any) => inRange(order) && order.status === "delivered");
-      const deliveredRevenue = delivered.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
-      const paidRevenue = delivered.filter((order: any) => order.payment_status === "paid").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
-      const refundedRevenue = delivered.filter((order: any) => order.payment_status === "refunded").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
-      const outstandingRevenue = Math.max(0, deliveredRevenue - paidRevenue - refundedRevenue);
+      const orders = (allOrders || []).filter(inRange).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      const orderIds = orders.map((order: any) => order.id);
+      const itemFilter = orderIds.map((id: string) => `"${id}"`).join(",");
+      const itemRows = orderIds.length
+        ? await db(`city_food_order_items?select=id,order_id,product_name,unit_price,quantity,selected_options,line_total&order_id=in.(${encodeURIComponent(itemFilter)})&order=created_at.asc`)
+        : [];
+      const itemsByOrder = new Map<string, any[]>();
+      for (const item of itemRows || []) itemsByOrder.set(item.order_id, [...(itemsByOrder.get(item.order_id) || []), item]);
+      const detailedOrders = orders.map((order: any) => ({ ...order, items: itemsByOrder.get(order.id) || [] }));
+      const delivered = orders.filter((order: any) => order.status === "delivered");
+      const paid = orders.filter((order: any) => order.payment_status === "paid");
+      const unpaid = orders.filter((order: any) => order.payment_status === "unpaid");
+      const refunded = orders.filter((order: any) => order.payment_status === "refunded");
+      const sumOrders = (rows: any[]) => rows.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0);
+      const deliveredRevenue = sumOrders(delivered);
+      const paidRevenue = sumOrders(paid);
+      const unpaidRevenue = sumOrders(unpaid);
+      const refundedRevenue = sumOrders(refunded);
+      const outstandingRevenue = sumOrders(delivered.filter((order: any) => order.payment_status === "unpaid"));
       const expenseTotal = (expenses || []).reduce((sum: number, expense: any) => sum + Number(expense.amount_iqd || 0), 0);
-      return reply({ from, to, deliveredOrders: delivered.length, deliveredRevenue, paidRevenue, refundedRevenue, outstandingRevenue, expenseTotal, operatingBalance: paidRevenue - refundedRevenue - expenseTotal, orders: (orders || []).filter(inRange).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), expenses: expenses || [] });
+      return reply({ from, to, totalOrders: orders.length, totalOrderValue: sumOrders(orders), paidOrders: paid.length, paidRevenue, unpaidOrders: unpaid.length, unpaidRevenue, refundedOrders: refunded.length, refundedRevenue, deliveredOrders: delivered.length, deliveredRevenue, outstandingRevenue, expenseTotal, operatingBalance: paidRevenue - refundedRevenue - expenseTotal, orders: detailedOrders, expenses: expenses || [] });
     }
     if (route === "admin/finance" && method === "POST") {
       const input = await body(req);
