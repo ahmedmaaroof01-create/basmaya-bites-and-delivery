@@ -15,7 +15,7 @@ async function saveSubscription(method: "POST" | "DELETE", subscription: PushSub
   const token = data.session?.access_token;
   if (!token) throw new Error("سجّل الدخول أولاً لتفعيل إشعارات الطلبات");
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error("إعدادات الاتصال بالخادم غير مكتملة");
-  const response = await fetch(`${SUPABASE_URL.replace(/\\/$/, "")}/functions/v1/push-subscriptions`, {
+  const response = await fetch(`${SUPABASE_URL.endsWith("/") ? SUPABASE_URL.slice(0, -1) : SUPABASE_URL}/functions/v1/push-subscriptions`, {
     method,
     headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(method === "POST" ? subscription.toJSON() : { endpoint: subscription.endpoint }),
