@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminRequest, getAdminAccessToken } from "@/lib/supabase-api";
-import { formatIQD } from "@/lib/pricing";
 
 type FinanceItem = { product_name: string; unit_price: number; quantity: number; selected_options: unknown; line_total: number };
 type FinanceOrder = {
