@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus, Trash2, LocateFixed, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -26,12 +26,53 @@ export const Route = createFileRoute("/cart")({
 });
 
 const empty: Address = { name: "", phone: "", complex: "", block: "", building: "", apartment: "", notes: "" };
+const SAVED_ADDRESSES_KEY = "mat3amkom-saved-addresses-v1";
+type SavedAddress = { id: string; label: string; address: Address; location: { latitude: number; longitude: number } | null; isDefault: boolean };
 
 function CartPage() {
   const cart = useStore((s) => s.cart);
   const navigate = useNavigate();
   const [addr, setAddr] = useState<Address>(empty);
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(SAVED_ADDRESSES_KEY) || "[]");
+      if (Array.isArray(stored)) {
+        const valid = stored.filter((item): item is SavedAddress => item && typeof item.id === "string" && item.address && typeof item.address === "object");
+        setSavedAddresses(valid);
+        const preferred = valid.find((item) => item.isDefault) || valid[0];
+        if (preferred) { setAddr(preferred.address); setLocation(preferred.location || null); setSelectedAddressId(preferred.id); }
+      }
+    } catch { window.localStorage.removeItem(SAVED_ADDRESSES_KEY); }
+  }, []);
+  function persistAddresses(next: SavedAddress[]) {
+    setSavedAddresses(next);
+    try { window.localStorage.setItem(SAVED_ADDRESSES_KEY, JSON.stringify(next)); }
+    catch { toast.error("تعذر حفظ العناوين على هذا الجهاز"); }
+  }
+  function saveCurrentAddress() {
+    if (!addr.name.trim() || !/^07\\d{9}$/.test(addr.phone.replace(/\\s/g, "")) || !addr.complex || !addr.block.trim() || !addr.building.trim() || !addr.apartment.trim()) {
+      toast.error("أكمل الاسم والهاتف وعنوان بسماية قبل حفظه"); return;
+    }
+    const id = selectedAddressId || (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`);
+    const existing = savedAddresses.some((item) => item.id === id);
+    const entry: SavedAddress = { id, label: `${addr.complex} · بلوك ${addr.block} · عمارة ${addr.building}`, address: { ...addr }, location, isDefault: savedAddresses.length === 0 || savedAddresses.some((item) => item.id === id && item.isDefault) };
+    persistAddresses(existing ? savedAddresses.map((item) => item.id === id ? entry : item) : [...savedAddresses, entry]);
+    setSelectedAddressId(id); toast.success("تم حفظ العنوان على هذا الجهاز");
+  }
+  function chooseSavedAddress(id: string) {
+    const entry = savedAddresses.find((item) => item.id === id);
+    if (!entry) return;
+    setAddr(entry.address); setLocation(entry.location || null); setSelectedAddressId(id);
+  }
+  function removeSavedAddress(id: string) {
+    const next = savedAddresses.filter((item) => item.id !== id);
+    if (selectedAddressId === id) { setSelectedAddressId(""); setAddr(empty); setLocation(null); }
+    if (next.length && !next.some((item) => item.isDefault)) next[0] = { ...next[0], isDefault: true };
+    persistAddresses(next);
+  }
   const [locationState, setLocationState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const deliveryFee = useStore((s) => s.deliveryFee);
   const freeDeliveryThreshold = useStore((s) => s.freeDeliveryThreshold);
@@ -126,7 +167,8 @@ function CartPage() {
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
-          <h2 className="mb-4 text-xl font-bold">عنوان التوصيل في بسماية</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">عنوان التوصيل في بسماية</h2><Button type="button" size="sm" variant="outline" onClick={saveCurrentAddress}>حفظ هذا العنوان</Button></div>
+          {savedAddresses.length > 0 && <div className="mb-4 rounded-xl border p-3"><Label htmlFor="saved-address">عناويني المحفوظة على هذا الجهاز</Label><div className="mt-2 flex flex-wrap gap-2"><select id="saved-address" value={selectedAddressId} onChange={(event) => chooseSavedAddress(event.target.value)} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"><option value="">عنوان جديد</option>{savedAddresses.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>{selectedAddressId && <Button type="button" size="sm" variant="ghost" onClick={() => removeSavedAddress(selectedAddressId)}>حذف العنوان</Button>}</div><p className="mt-2 text-xs text-muted-foreground">العناوين محفوظة محلياً في هذا المتصفح، ولا تتم مزامنتها بين الأجهزة.</p></div>}
           <div className="mb-4 rounded-xl border border-dashed p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm"><MapPin className="size-4 text-primary" /><span className="font-semibold">موقع التوصيل على الخريطة</span></div>
