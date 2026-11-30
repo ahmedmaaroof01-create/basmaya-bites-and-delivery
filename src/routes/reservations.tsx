@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { actions, useStore } from "@/lib/store";
 import { formatIQD } from "@/lib/pricing";
+import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 import { createReservation, getReservationQrImage, loadCustomerReservations, requestCustomerOtp, verifyCustomerOtp, loadMyOrders, type ReservationRecord } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/reservations")({
@@ -202,6 +203,7 @@ function ReservationsPage() {
         <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">حجز الطاولات والطلب المسبق</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك.</p></div>
         <Button type="button" variant="outline" onClick={() => void signOut()}><LogOut className="ml-2 size-4" /> تسجيل الخروج</Button>
       </header>
+      <div className="mb-6"><PushNotificationSettings /></div>
       <div className="mb-6 flex gap-2 border-b">
         <Button variant={activeTab === "new" ? "default" : "ghost"} onClick={() => setActiveTab("new")}>حجز جديد</Button>
         <Button variant={activeTab === "history" ? "default" : "ghost"} onClick={() => { setActiveTab("history"); void refreshReservations(); }}>حجوزاتي</Button>
