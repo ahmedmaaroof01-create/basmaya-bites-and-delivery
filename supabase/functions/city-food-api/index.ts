@@ -193,7 +193,7 @@ Deno.serve(async (req: Request) => {
     }
     if (route === "reservations" && method === "POST") {
       const user = await authenticatedUser(req);
-      if (!user?.id) return fail("يلزم تسجيل الدخول برقم الهاتف لإجراء الحجز", 401);
+      if (!user?.id) return fail("يلزم إنشاء هوية رقمية لإجراء الحجز", 401);
       const input = await body(req);
       const customerName = cleanText(input.customerName || user.user_metadata?.full_name, 100);
       const rawPhone = cleanText(user.phone || input.customerPhone, 24).replace(/\s/g, "");
@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
       const duration = Math.max(60, Math.min(180, Math.floor(Number(input.durationMinutes) || 90)));
       const endsAt = new Date(startsAt.getTime() + duration * 60000);
       const items = Array.isArray(input.items) ? input.items.slice(0, 30) : [];
-      if (customerName.length < 2 || !/^07\d{9}$/.test(customerPhone)) return fail("أكمل اسمك ورقم هاتف عراقي موثق", 422);
+      if (customerName.length < 2 || !/^07\d{9}$/.test(customerPhone)) return fail("أكمل اسمك ورقم هاتف عراقي صحيح", 422);
       if (!Number.isInteger(partySize) || partySize < 1 || partySize > 30) return fail("عدد الأشخاص غير صالح", 422);
       if (!Number.isFinite(startsAt.getTime()) || startsAt.getTime() < Date.now() + 30 * 60000 || startsAt.getTime() > Date.now() + 90 * 86400000) return fail("اختر موعداً بعد نصف ساعة وخلال التسعين يوماً القادمة", 422);
       const ids = [...new Set(items.map((x: any) => cleanText(x.productId, 80)).filter(Boolean))];
