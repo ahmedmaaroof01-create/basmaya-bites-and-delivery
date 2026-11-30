@@ -18,7 +18,10 @@ export function SiteHeader() {
           </div>
         </Link>
         <nav className="flex items-center gap-1 text-sm font-semibold">
-          <Link to="/reservations" aria-label="الحجوزات" title="الحجوزات" className="flex items-center gap-1 rounded-lg px-3 py-2 transition-colors hover:bg-muted" activeProps={{ className: "text-primary" }}>\n            <CalendarDays className="size-4" /> <span className="hidden sm:inline">الحجوزات</span>\n          </Link>\n          <Link to="/track" aria-label="تتبع الطلب" title="تتبع الطلب" className="flex items-center gap-1 rounded-lg px-3 py-2 transition-colors hover:bg-muted" activeProps={{ className: "text-primary" }}>
+          <Link to="/reservations" aria-label="الحجوزات" title="الحجوزات" className="flex items-center gap-1 rounded-lg px-3 py-2 transition-colors hover:bg-muted" activeProps={{ className: "text-primary" }}>
+            <CalendarDays className="size-4" /> <span className="hidden sm:inline">الحجوزات</span>
+          </Link>
+          <Link to="/track" aria-label="تتبع الطلب" title="تتبع الطلب" className="flex items-center gap-1 rounded-lg px-3 py-2 transition-colors hover:bg-muted" activeProps={{ className: "text-primary" }}>
             <ClipboardList className="size-4" /> <span className="hidden sm:inline">طلباتي</span>
           </Link>
           <Link to="/admin" aria-label="الإدارة" title="الإدارة" className="flex items-center gap-1 rounded-lg px-3 py-2 transition-colors hover:bg-muted" activeProps={{ className: "text-primary" }}>
