@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { formatIQD } from "@/lib/pricing";
 import { adminRequest, getAdminAccessToken } from "@/lib/supabase-api";
 import { actions } from "@/lib/store";
-import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 import { SafeImage } from "@/components/SafeImage";
 
 type Product = {
@@ -312,8 +311,7 @@ function AdminMenu() {
       </section>
 
       <section id="notifications" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات وتحديثاتها داخل النظام. مثال: تفعيل تنبيه عند وصول طلب جديد لهذا الجهاز.</p></div><span className="text-2xl">🔔</span></div>
-        <PushNotificationSettings />
+        <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">مركز الإشعارات</h2><p className="text-xs text-muted-foreground">إشعارات الطلبات الداخلية وسجل تحديثاتها. خدمة Push الخارجية متوقفة مؤقتاً.</p></div><span className="text-2xl">🔔</span></div>
         <div className="mt-4 space-y-2">
           {notifications.slice(0, 20).map((notification) => <div key={notification.id} className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${notification.is_read ? "bg-background" : "border-primary/40 bg-primary/5"}`}>
             <div className="min-w-0"><div className="font-semibold">{notification.title_ar}</div><p className="mt-1 text-sm text-muted-foreground">{notification.body_ar}</p><time className="mt-1 block text-xs text-muted-foreground">{new Date(notification.created_at).toLocaleString("ar-IQ")}</time></div>

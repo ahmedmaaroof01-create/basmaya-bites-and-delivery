@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Utensils, QrCode, RefreshCw, LogOut } from "lucide-react";
+import { CalendarDays, Utensils, QrCode, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,8 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { actions, useStore } from "@/lib/store";
 import { formatIQD } from "@/lib/pricing";
-import { PushNotificationSettings } from "@/components/PushNotificationSettings";
 import { SafeImage } from "@/components/SafeImage";
-import { createReservation, getReservationQrImage, loadCustomerReservations, requestCustomerOtp, verifyCustomerOtp, loadMyOrders, type ReservationRecord } from "@/lib/supabase-api";
+import { createReservation, ensureCustomerIdentity, getReservationQrImage, loadCustomerReservations, loadMyOrders, type ReservationRecord } from "@/lib/supabase-api";
 
 export const Route = createFileRoute("/reservations")({
   head: () => ({ meta: [
@@ -33,10 +32,6 @@ function ReservationsPage() {
   const catalogStatus = useStore((state) => state.catalogStatus);
   const [sessionReady, setSessionReady] = useState(false);
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [userPhone, setUserPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [startsAt, setStartsAt] = useState(localDateTimeDefault);
   const [partySize, setPartySize] = useState(2);
@@ -78,20 +73,31 @@ function ReservationsPage() {
 
   useEffect(() => {
     void actions.loadCatalog();
-    void supabase.auth.getSession().then(({ data }) => {
-      const user = data.session?.user;
-      setUserPhone(user?.phone || "");
-      setFullName(String(user?.user_metadata?.full_name || ""));
-      setSessionReady(true);
-      if (user) void refreshReservations();
-    });
+    let active = true;
+    void (async () => {
+      try {
+        const session = await ensureCustomerIdentity();
+        const user = session?.user;
+        const savedPhone = window.localStorage.getItem("mat3amkom_reservation_phone") || "";
+        const authPhone = user?.phone || "";
+        const initialPhone = savedPhone || (authPhone.startsWith("+964") ? "0" + authPhone.slice(4) : authPhone);
+        if (!active) return;
+        setPhone(initialPhone);
+        setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3amkom_customer_name") || ""));
+        setSessionReady(true);
+        if (user) void refreshReservations();
+      } catch (error) {
+        if (active) {
+          setSessionReady(true);
+          toast.error(error instanceof Error ? error.message : "تعذر تهيئة حساب الحجز على هذا الجهاز");
+        }
+      }
+    })();
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserPhone(session?.user.phone || "");
-      setFullName(String(session?.user.user_metadata?.full_name || ""));
+      if (!active) return;
       if (session?.user) void refreshReservations();
-      else setReservations([]);
     });
-    return () => data.subscription.unsubscribe();
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -109,36 +115,12 @@ function ReservationsPage() {
 
   useEffect(() => () => qrUrlsRef.current.forEach((src) => URL.revokeObjectURL(src)), []);
 
-  async function sendCode(event: React.FormEvent) {
-    event.preventDefault();
-    if (!/^07\\d{9}$/.test(phone.replace(/\\s/g, ""))) {
-      toast.error("أدخل رقم هاتف عراقي يبدأ بـ 07 ويتكون من 11 رقماً");
-      return;
-    }
-    setSendingOtp(true);
-    try {
-      await requestCustomerOtp(phone);
-      setOtpSent(true);
-      toast.success("أرسلنا رمز التحقق برسالة SMS");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر إرسال الرمز");
-    } finally { setSendingOtp(false); }
-  }
-
-  async function verifyCode(event: React.FormEvent) {
-    event.preventDefault();
-    setSendingOtp(true);
-    try {
-      await verifyCustomerOtp(phone, otp);
-      toast.success("تم التحقق من رقم الهاتف");
-      setOtpSent(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "رمز التحقق غير صحيح");
-    } finally { setSendingOtp(false); }
-  }
-
   async function submitReservation(event: React.FormEvent) {
     event.preventDefault();
+    if (!/^07\d{9}$/.test(phone.replace(/\s/g, ""))) {
+      toast.error("أدخل رقم هاتف عراقي صحيح يبدأ بـ 07 ويتكون من 11 رقماً");
+      return;
+    }
     if (!fullName.trim() || fullName.trim().length < 2) {
       toast.error("أدخل اسمك الكامل");
       return;
@@ -149,8 +131,14 @@ function ReservationsPage() {
     }
     setSaving(true);
     try {
+      const identity = await ensureCustomerIdentity();
+      if (!identity?.access_token) throw new Error("تعذر إنشاء حسابك الرقمي على هذا الجهاز. يرجى المحاولة لاحقاً.");
+      window.localStorage.setItem("mat3amkom_reservation_phone", phone.replace(/\s/g, ""));
+      window.localStorage.setItem("mat3amkom_customer_name", fullName.trim());
+      setUserPhone(phone.replace(/\s/g, ""));
       const result = await createReservation({
         customerName: fullName.trim(),
+        customerPhone: phone.replace(/\s/g, ""),
         partySize,
         startsAt: new Date(startsAt).toISOString(),
         durationMinutes,
@@ -167,44 +155,14 @@ function ReservationsPage() {
     } finally { setSaving(false); }
   }
 
-  async function signOut() {
-    await supabase.auth.signOut();
-    setUserPhone("");
-    setReservations([]);
-    toast.success("تم تسجيل الخروج");
-  }
-
   if (!sessionReady) return <div className="mx-auto max-w-3xl px-4 py-20 text-center text-muted-foreground">جارٍ التحقق من حسابك…</div>;
 
-  if (!userPhone) return (
-    <main className="mx-auto max-w-xl px-4 py-12 sm:py-20">
-      <section className="rounded-2xl border border-border/70 bg-card p-6 shadow-xl shadow-black/10 sm:p-8">
-        <div className="mb-6 flex size-12 items-center justify-center rounded-xl bg-primary/15 text-primary"><CalendarDays /></div>
-        <h1 className="text-2xl font-extrabold">احجز طاولتك في مطعمكم</h1>
-        <p className="mt-2 text-sm leading-7 text-muted-foreground">سجّل الدخول برقم هاتفك لمتابعة حجوزاتك وطلباتك السابقة واستلام رمز QR عند تأكيد الحجز.</p>
-        {!otpSent ? (
-          <form onSubmit={sendCode} className="mt-7 space-y-4">
-            <div><Label htmlFor="reservation-phone">رقم الهاتف العراقي</Label><Input id="reservation-phone" dir="ltr" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="07XXXXXXXXX" required /></div>
-            <Button type="submit" className="w-full" disabled={sendingOtp}>{sendingOtp ? "جارٍ الإرسال…" : "إرسال رمز التحقق"}</Button>
-          </form>
-        ) : (
-          <form onSubmit={verifyCode} className="mt-7 space-y-4">
-            <div><Label htmlFor="reservation-otp">رمز SMS</Label><Input id="reservation-otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="أدخل الرمز" required /></div>
-            <Button type="submit" className="w-full" disabled={sendingOtp}>{sendingOtp ? "جارٍ التحقق…" : "تأكيد الرقم"}</Button>
-            <Button type="button" variant="ghost" className="w-full" onClick={() => setOtpSent(false)}>تغيير رقم الهاتف</Button>
-          </form>
-        )}
-      </section>
-    </main>
-  );
-
-  return (
+    return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">الحجوزات والطلبات المسبقة</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك.</p></div>
-        <Button type="button" variant="outline" onClick={() => void signOut()}><LogOut className="ml-2 size-4" /> تسجيل الخروج</Button>
+        <div><p className="text-sm font-semibold text-primary">مطعمكم · بسماية</p><h1 className="mt-1 text-3xl font-extrabold">الحجوزات والطلبات المسبقة</h1><p className="mt-2 text-sm text-muted-foreground">اختر موعدك ووجباتك، وسنجهز طلبك وفق وقت وصولك. لا يتطلب الحجز رمز تحقق.</p></div>
+        <span className="text-sm text-muted-foreground">حسابك الرقمي محفوظ على هذا الجهاز</span>
       </header>
-      <div className="mb-6"><PushNotificationSettings /></div>
       <div className="mb-6 flex gap-2 border-b">
         <Button variant={activeTab === "new" ? "default" : "ghost"} onClick={() => setActiveTab("new")}>حجز طاولة</Button>
         <Button variant={activeTab === "history" ? "default" : "ghost"} onClick={() => { setActiveTab("history"); void refreshReservations(); }}>حجوزاتي</Button>
@@ -217,13 +175,13 @@ function ReservationsPage() {
               <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><CalendarDays className="size-5 text-primary" /> تفاصيل الحجز</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><Label htmlFor="reservation-name">الاسم</Label><Input id="reservation-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required /></div>
-                <div><Label htmlFor="reservation-mobile">رقم الهاتف الموثق</Label><Input id="reservation-mobile" value={userPhone} readOnly dir="ltr" /></div>
+                <div><Label htmlFor="reservation-mobile">رقم الهاتف</Label><Input id="reservation-mobile" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="07XXXXXXXXX" inputMode="tel" autoComplete="tel" dir="ltr" required /></div>
                 <div><Label htmlFor="reservation-date">التاريخ والوقت</Label><Input id="reservation-date" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required /></div>
                 <div><Label htmlFor="reservation-party">عدد الأشخاص</Label><select id="reservation-party" value={partySize} onChange={(event) => setPartySize(Number(event.target.value))} className="h-10 w-full rounded-md border border-input bg-background px-3">{Array.from({ length: 12 }, (_, index) => index + 1).map((number) => <option key={number} value={number}>{number} أشخاص</option>)}</select></div>
                 <div><Label htmlFor="reservation-duration">مدة الحجز</Label><select id="reservation-duration" value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value={60}>ساعة</option><option value={90}>ساعة ونصف</option><option value={120}>ساعتان</option><option value={180}>ثلاث ساعات</option></select></div>
                 <div className="sm:col-span-2"><Label htmlFor="reservation-notes">ملاحظات خاصة</Label><Input id="reservation-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="مثلاً: طاولة عائلية أو كرسي طفل" /></div>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز.</p>
+              <p className="mt-3 text-xs text-muted-foreground">تخصيص الطاولة يتم من المطعم بعد مراجعة التوفر وتأكيد الحجز. رقم الهاتف للتواصل معك عند الحاجة.</p>
             </section>
             <section className="rb-reveal rounded-2xl border bg-card p-5 sm:p-6">
               <div className="mb-4 flex items-center justify-between"><h2 className="flex items-center gap-2 text-lg font-bold"><Utensils className="size-5 text-primary" /> اختر الطعام مسبقاً</h2><span className="text-xs text-muted-foreground">{selectedItems.length} أصناف</span></div>
