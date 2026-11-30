@@ -56,13 +56,7 @@ function AdminMenu() {
   const [financeTo, setFinanceTo] = useState(baghdadToday);
   const [expenseDraft, setExpenseDraft] = useState({ amount_iqd: 0, category: "تشغيل", description: "", expense_date: baghdadToday, payment_method: "cash" });
   const [expenseSaving, setExpenseSaving] = useState(false);
-  const [categoryDraft, setCategoryDraft] = useState({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: 0, is_active: true });
-  const [categorySaving, setCategorySaving] = useState(false);
-  const [finance, setFinance] = useState<Finance>({ deliveredOrders: 0, deliveredRevenue: 0, paidRevenue: 0, outstandingRevenue: 0, expenseTotal: 0, operatingBalance: 0, expenses: [] });
-  const [financeFrom, setFinanceFrom] = useState(`${baghdadToday.slice(0, 7)}-01`);
-  const [financeTo, setFinanceTo] = useState(baghdadToday);
-  const [expenseDraft, setExpenseDraft] = useState({ amount_iqd: 0, category: "تشغيل", description: "", expense_date: baghdadToday, payment_method: "cash" });
-  const [expenseSaving, setExpenseSaving] = useState(false);
+
 
   async function load() {
     setLoading(true); setError("");
