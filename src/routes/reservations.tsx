@@ -32,6 +32,8 @@ function ReservationsPage() {
   const catalogStatus = useStore((state) => state.catalogStatus);
   const [sessionReady, setSessionReady] = useState(false);
   const [phone, setPhone] = useState("");
+  // Compatibility alias for any remaining reservation flow references to the former setter name.
+  const setUserPhone = setPhone;
   const [fullName, setFullName] = useState("");
   const [startsAt, setStartsAt] = useState(localDateTimeDefault);
   const [partySize, setPartySize] = useState(2);
@@ -135,7 +137,7 @@ function ReservationsPage() {
       if (!identity?.access_token) throw new Error("تعذر إنشاء حسابك الرقمي على هذا الجهاز. يرجى المحاولة لاحقاً.");
       window.localStorage.setItem("mat3amkom_reservation_phone", phone.replace(/\s/g, ""));
       window.localStorage.setItem("mat3amkom_customer_name", fullName.trim());
-      setPhone(phone.replace(/\s/g, ""));
+      setUserPhone(phone.replace(/\s/g, ""));
       const result = await createReservation({
         customerName: fullName.trim(),
         customerPhone: phone.replace(/\s/g, ""),
