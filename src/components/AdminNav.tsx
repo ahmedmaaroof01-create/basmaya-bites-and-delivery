@@ -10,7 +10,7 @@ export function AdminNav() {
       <Link to="/admin/orders" className={cls} activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>الطلبات</Link>
       <a href="/admin#categories" className={cls}>الأقسام</a>
       <a href="/admin#delivery-areas" className={cls}>التوصيل</a>
-      <a href="/admin#finance" className={cls}>المالية</a>
+      <Link to="/admin/finance" className={cls} activeProps={{ className: "bg-primary text-primary-foreground hover:bg-primary" }}>المالية</Link>
       <a href="/admin#notifications" className={cls}>الإشعارات</a>
     </nav>
   );
