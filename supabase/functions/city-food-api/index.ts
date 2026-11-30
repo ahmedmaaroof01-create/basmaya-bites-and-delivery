@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
       if (!user?.id) return fail("يلزم تسجيل الدخول برقم الهاتف لإجراء الحجز", 401);
       const input = await body(req);
       const customerName = cleanText(input.customerName || user.user_metadata?.full_name, 100);
-      const customerPhone = cleanText(user.phone || input.customerPhone, 20).replace(/\s/g, "");
+      const rawPhone = cleanText(user.phone || input.customerPhone, 24).replace(/\s/g, "");\n      const customerPhone = rawPhone.startsWith("+964") ? "0" + rawPhone.slice(4) : rawPhone;
       const partySize = Math.floor(Number(input.partySize));
       const startsAt = new Date(input.startsAt);
       const duration = Math.max(60, Math.min(180, Math.floor(Number(input.durationMinutes) || 90)));
