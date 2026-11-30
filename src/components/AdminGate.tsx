@@ -65,7 +65,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <section className="rounded-lg border bg-card p-6">
-        <h1 className="text-xl font-bold">دخول إدارة ستي فود</h1>
+        <h1 className="text-xl font-bold">دخول إدارة مطعمكم</h1>
         <p className="mt-2 text-sm text-muted-foreground">الدخول برمز يُرسل إلى بريد المالك. لا تمنح هذه الخطوة صلاحية الإدارة إلا للبريد الموثق والمصرح به على الخادم.</p>
         <div className="mt-5 space-y-3">
           <div>
