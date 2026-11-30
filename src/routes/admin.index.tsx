@@ -20,7 +20,7 @@ type Product = {
 type Category = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order?: number; is_active?: boolean };
 type DeliveryArea = { id: string; name_ar: string; city_section?: string; delivery_fee: number; minimum_order: number; estimated_minutes: number; is_active: boolean; sort_order: number };
 type Expense = { id: string; amount_iqd: number; category: string; description: string; expense_date: string; payment_method: string };
-type Finance = { deliveredOrders: number; deliveredRevenue: number; paidRevenue: number; outstandingRevenue: number; expenseTotal: number; operatingBalance: number; expenses: Expense[] };
+type Finance = { deliveredOrders: number; deliveredRevenue: number; paidRevenue: number; refundedRevenue: number; outstandingRevenue: number; expenseTotal: number; operatingBalance: number; expenses: Expense[] };
 const baghdadToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baghdad" }).format(new Date());
 type Stats = { totalOrders: number; todayOrders: number; pending: number; todayRevenue: number };
 const blank: Omit<Product, "id"> = { category_id: "", name_ar: "", description_ar: "", price_iqd: 0, large_price_iqd: null, is_available: true, image_path: "", sort_order: 0 };
@@ -55,7 +55,7 @@ function AdminMenu() {
   const [areaSaving, setAreaSaving] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: 0, is_active: true });
   const [categorySaving, setCategorySaving] = useState(false);
-  const [finance, setFinance] = useState<Finance>({ deliveredOrders: 0, deliveredRevenue: 0, paidRevenue: 0, outstandingRevenue: 0, expenseTotal: 0, operatingBalance: 0, expenses: [] });
+  const [finance, setFinance] = useState<Finance>({ deliveredOrders: 0, deliveredRevenue: 0, paidRevenue: 0, refundedRevenue: 0, outstandingRevenue: 0, expenseTotal: 0, operatingBalance: 0, expenses: [] });
   const [financeFrom, setFinanceFrom] = useState(`${baghdadToday.slice(0, 7)}-01`);
   const [financeTo, setFinanceTo] = useState(baghdadToday);
   const [expenseDraft, setExpenseDraft] = useState({ amount_iqd: 0, category: "تشغيل", description: "", expense_date: baghdadToday, payment_method: "cash" });
@@ -284,12 +284,13 @@ function AdminMenu() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Stat label="إيراد الطلبات المسلّمة" value={formatIQD(finance.deliveredRevenue)} />
           <Stat label="المبالغ المسجلة كمقبوضة" value={formatIQD(finance.paidRevenue)} />
+          <Stat label="المبالغ المستردة" value={formatIQD(finance.refundedRevenue)} />
           <Stat label="مبالغ مسلّمة غير مقفلة مالياً" value={formatIQD(finance.outstandingRevenue)} />
           <Stat label="المصروفات المسجلة" value={formatIQD(finance.expenseTotal)} />
           <Stat label="الرصيد التشغيلي التقديري" value={formatIQD(finance.operatingBalance)} />
           <Stat label="عدد الطلبات المسلّمة" value={String(finance.deliveredOrders)} />
         </div>
-        <p className="my-3 text-xs text-muted-foreground">الرصيد التشغيلي التقديري = قيمة الطلبات المسلّمة ناقص المصروفات المدخلة. لا يمثل صافي الربح المحاسبي؛ تكلفة المواد والرواتب والعمولات غير محتسبة ما لم تُسجّل كمصروفات.</p>
+        <p className="my-3 text-xs text-muted-foreground">الرصيد التشغيلي التقديري = المقبوضات المسجلة ناقص المستردات والمصروفات المدخلة. لا يمثل صافي الربح المحاسبي؛ تكلفة المواد والرواتب والعمولات غير محتسبة ما لم تُسجّل كمصروفات.</p>
         <form onSubmit={saveExpense} className="mt-5 grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5">
           <div><Label htmlFor="expense-amount">قيمة المصروف (د.ع)</Label><Input id="expense-amount" type="number" min="1" required value={expenseDraft.amount_iqd || ""} onChange={(event) => setExpenseDraft({ ...expenseDraft, amount_iqd: Number(event.target.value) })} /></div>
           <div><Label htmlFor="expense-category">التصنيف</Label><select id="expense-category" value={expenseDraft.category} onChange={(event) => setExpenseDraft({ ...expenseDraft, category: event.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3"><option value="تشغيل">تشغيل</option><option value="مواد غذائية">مواد غذائية</option><option value="تغليف">تغليف</option><option value="توصيل">توصيل</option><option value="رواتب">رواتب</option><option value="صيانة">صيانة</option><option value="تسويق">تسويق</option><option value="أخرى">أخرى</option></select></div>
@@ -393,5 +394,5 @@ function AdminMenu() {
   );
 }
 function Stat({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg border bg-card p-4"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-1 text-xl font-extrabold">{value}</div></div>;
+  return <div className="admin-metric-card rounded-lg border bg-card p-4"><div className="text-sm text-muted-foreground">{label}</div><div className="mt-1 text-xl font-extrabold">{value}</div></div>;
 }
