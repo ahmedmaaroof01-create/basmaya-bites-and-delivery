@@ -2,3 +2,6 @@ project_id = "lckumqvlxnvbatigoxww"
 
 [functions.push-subscriptions]
 verify_jwt = true
+
+[functions.push-dispatch]
+verify_jwt = true

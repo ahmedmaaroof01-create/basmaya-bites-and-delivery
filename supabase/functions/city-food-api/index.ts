@@ -63,6 +63,20 @@ async function settings() {
   return Object.fromEntries((rows || []).map((r: any) => [r.key, r.value]));
 }
 
+async function dispatchPush(eventKey: string, orderNumber: number, audience: "customer" | "admin" | "both", userId?: string, status?: string) {
+  const url = Deno.env.get("SUPABASE_URL") || "";
+  if (!url || !SERVICE_KEY) return;
+  try {
+    await fetch(`${url.replace(/\\/$/, "")}/functions/v1/push-dispatch`, {
+      method: "POST",
+      headers: { apikey: ANON_KEY || SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ eventKey, orderNumber, audience, userId, status }),
+    });
+  } catch (error) {
+    console.warn("push-dispatch unavailable", error);
+  }
+}
+
 async function reservationQrPayload(reservationId: string, endsAt: string) {
   const expires = Math.floor(new Date(endsAt).getTime() / 1000) + 2 * 60 * 60;
   const data = reservationId + "." + expires;
@@ -389,6 +403,7 @@ Deno.serve(async (req: Request) => {
       if (customer?.id) await db("city_food_customer_profiles?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: customer.id, full_name: customerName, phone: customerPhone }]) });
       await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, previous_status: null, new_status: "pending", reason: "تم استلام الطلب" }]) });
       await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: order.order_id, event_key: "order_placed", title_ar: "طلب جديد", body_ar: "تم استلام طلب جديد رقم " + order.order_number }]) });
+      await dispatchPush("order_placed", Number(order.order_number), "admin");
       return reply({ ok: true, orderNumber: order.order_number, trackingToken: token, total: Number(order.total) }, 201);    }
     if (route === "track" && method === "POST") {
       const input = await body(req);
@@ -482,6 +497,9 @@ Deno.serve(async (req: Request) => {
       if (allowed.includes(status)) {
         await db("city_food_order_status_events", { method: "POST", body: JSON.stringify([{ order_id: id, previous_status: old[0].status, new_status: status, reason: cleanText(input.adminNote ?? input.note, 300) || "Admin action" }]) });
         await db("city_food_notifications", { method: "POST", body: JSON.stringify([{ order_id: id, event_key: "order_" + status, title_ar: "تحديث حالة الطلب", body_ar: cleanText(input.adminNote ?? input.note, 300) || ("تم تحديث حالة الطلب إلى " + status) }]) });
+        const customerRows = await db(`city_food_orders?select=customer_id,order_number&id=eq.${encodeURIComponent(id)}&limit=1`);
+        const customerId = customerRows[0]?.customer_id;
+        if (customerId) await dispatchPush("order_" + status, Number(customerRows[0].order_number), "customer", customerId, status);
       }
       return reply({ ok: true });
     }
