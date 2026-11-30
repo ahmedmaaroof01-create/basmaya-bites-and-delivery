@@ -45,7 +45,8 @@ function ReservationsPage() {
   const [saving, setSaving] = useState(false);
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [loadingReservations, setLoadingReservations] = useState(false);
-  const [qrImages, setQrImages] = useState<Record<string, string>>({});\n  const qrUrlsRef = useRef<string[]>([]);
+  const [qrImages, setQrImages] = useState<Record<string, string>>({});
+  const qrUrlsRef = useRef<string[]>([]);
   const [activeTab, setActiveTab] = useState<"new" | "history" | "orders">("new");
   const [myOrders, setMyOrders] = useState<{ id: string; order_number: number; status: string; total: number; created_at: string; order_items: { product_name: string; quantity: number; line_total: number }[] }[]>([]);
 
