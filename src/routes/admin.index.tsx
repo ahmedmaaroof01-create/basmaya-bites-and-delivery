@@ -18,6 +18,7 @@ type Product = {
   is_available: boolean; image_path?: string | null; sort_order?: number;
 };
 type Category = { id: string; slug: string; name_ar: string; icon_emoji?: string; sort_order?: number; is_active?: boolean };
+type DeliveryArea = { id: string; name_ar: string; city_section?: string; delivery_fee: number; minimum_order: number; estimated_minutes: number; is_active: boolean; sort_order: number };
 type Expense = { id: string; amount_iqd: number; category: string; description: string; expense_date: string; payment_method: string };
 type Finance = { deliveredOrders: number; deliveredRevenue: number; paidRevenue: number; outstandingRevenue: number; expenseTotal: number; operatingBalance: number; expenses: Expense[] };
 const baghdadToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baghdad" }).format(new Date());
@@ -47,8 +48,11 @@ function AdminMenu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState({ restaurant_name: "مطعمكم", support_phone: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
+  const [settings, setSettings] = useState({ restaurant_name: "مطعمكم", support_phone: "", address: "بسماية", opening_hours: "", logo_url: "", delivery_fee_iqd: 1000, free_delivery_threshold_iqd: 30000, minimum_order_iqd: 0 });
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [areas, setAreas] = useState<DeliveryArea[]>([]);
+  const [areaDraft, setAreaDraft] = useState({ id: "", name_ar: "", city_section: "مدينة بسماية", delivery_fee: 1000, minimum_order: 0, estimated_minutes: 30, is_active: true, sort_order: 0 });
+  const [areaSaving, setAreaSaving] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState({ id: "", name_ar: "", slug: "", icon_emoji: "🍽️", sort_order: 0, is_active: true });
   const [categorySaving, setCategorySaving] = useState(false);
   const [finance, setFinance] = useState<Finance>({ deliveredOrders: 0, deliveredRevenue: 0, paidRevenue: 0, outstandingRevenue: 0, expenseTotal: 0, operatingBalance: 0, expenses: [] });
@@ -61,21 +65,26 @@ function AdminMenu() {
   async function load() {
     setLoading(true); setError("");
     try {
-      const [p, c, s, config, financeData] = await Promise.all([
+      const [p, c, s, config, financeData, areaData] = await Promise.all([
         adminRequest<{ products: Product[] }>("admin/products", "GET", undefined, token),
         adminRequest<{ categories: Category[] }>("admin/categories", "GET", undefined, token),
         adminRequest<Stats>("admin/stats", "GET", undefined, token),
         adminRequest<{ settings: { key: string; value: unknown }[] }>("admin/settings", "GET", undefined, token),
         adminRequest<Finance>(`admin/finance?from=${financeFrom}&to=${financeTo}`, "GET", undefined, token),
+        adminRequest<{ areas: DeliveryArea[] }>("admin/delivery-areas", "GET", undefined, token),
       ]);
       setProducts(p.products || []);
       setCategories(c.categories || []);
       setStats(s);
       setFinance(financeData);
+      setAreas(areaData.areas || []);
       const values = Object.fromEntries((config.settings || []).map((item) => [item.key, item.value]));
       setSettings({
         restaurant_name: String(values["restaurant_name"] || "مطعمكم"),
         support_phone: String(values["support_phone"] || ""),
+        address: String(values["address"] || "بسماية"),
+        opening_hours: String(values["opening_hours"] || ""),
+        logo_url: String(values["logo_url"] || ""),
         delivery_fee_iqd: Number(values["delivery_fee_iqd"] || 0),
         free_delivery_threshold_iqd: Number(values["free_delivery_threshold_iqd"] || 0),
         minimum_order_iqd: Number(values["minimum_order_iqd"] || 0),
@@ -114,6 +123,9 @@ function AdminMenu() {
       await adminRequest("admin/settings", "PATCH", {
         restaurant_name: settings.restaurant_name.trim(),
         support_phone: settings.support_phone.trim(),
+        address: settings.address.trim(),
+        opening_hours: settings.opening_hours.trim(),
+        logo_url: settings.logo_url.trim(),
         delivery_fee_iqd: Number(settings.delivery_fee_iqd),
         free_delivery_threshold_iqd: Number(settings.free_delivery_threshold_iqd),
         minimum_order_iqd: Number(settings.minimum_order_iqd),
@@ -125,6 +137,26 @@ function AdminMenu() {
   }
 
 
+  async function saveArea(event: React.FormEvent) {
+    event.preventDefault(); setAreaSaving(true); setError("");
+    try {
+      const payload = { name_ar: areaDraft.name_ar.trim(), city_section: areaDraft.city_section.trim(), delivery_fee: Number(areaDraft.delivery_fee), minimum_order: Number(areaDraft.minimum_order), estimated_minutes: Number(areaDraft.estimated_minutes), is_active: areaDraft.is_active, sort_order: Number(areaDraft.sort_order) };
+      await adminRequest("admin/delivery-areas", areaDraft.id ? "PATCH" : "POST", areaDraft.id ? { ...payload, id: areaDraft.id } : payload, token);
+      setAreaDraft({ id: "", name_ar: "", city_section: "مدينة بسماية", delivery_fee: 1000, minimum_order: 0, estimated_minutes: 30, is_active: true, sort_order: areas.length + 1 });
+      await load();
+      await actions.loadCatalog();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حفظ منطقة التوصيل"); }
+    finally { setAreaSaving(false); }
+  }
+  function editArea(area: DeliveryArea) {
+    setAreaDraft({ id: area.id, name_ar: area.name_ar, city_section: area.city_section || "", delivery_fee: Number(area.delivery_fee), minimum_order: Number(area.minimum_order), estimated_minutes: Number(area.estimated_minutes || 30), is_active: area.is_active, sort_order: area.sort_order || 0 });
+    document.getElementById("delivery-areas")?.scrollIntoView({ behavior: "smooth" });
+  }
+  async function deleteArea(area: DeliveryArea) {
+    if (!window.confirm(`حذف منطقة التوصيل «${area.name_ar}»؟`)) return;
+    try { await adminRequest("admin/delivery-areas", "DELETE", { id: area.id }, token); await load(); await actions.loadCatalog(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر حذف المنطقة"); }
+  }
   async function saveCategory(event: React.FormEvent) {
     event.preventDefault(); setCategorySaving(true); setError("");
     try {
@@ -198,6 +230,9 @@ function AdminMenu() {
         <form onSubmit={saveSettings} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div><Label htmlFor="restaurant-name">اسم المطعم</Label><Input id="restaurant-name" value={settings.restaurant_name} onChange={(event) => setSettings({ ...settings, restaurant_name: event.target.value })} required /></div>
           <div><Label htmlFor="support-phone">رقم الدعم</Label><Input id="support-phone" dir="ltr" value={settings.support_phone} onChange={(event) => setSettings({ ...settings, support_phone: event.target.value })} /></div>
+          <div><Label htmlFor="restaurant-address">عنوان المطعم</Label><Input id="restaurant-address" value={settings.address} onChange={(event) => setSettings({ ...settings, address: event.target.value })} /></div>
+          <div><Label htmlFor="opening-hours">ساعات العمل</Label><Input id="opening-hours" value={settings.opening_hours} onChange={(event) => setSettings({ ...settings, opening_hours: event.target.value })} placeholder="مثلاً: 12 ظهراً – 1 بعد منتصف الليل" /></div>
+          <div><Label htmlFor="restaurant-logo">رابط الشعار (اختياري)</Label><Input id="restaurant-logo" dir="ltr" value={settings.logo_url} onChange={(event) => setSettings({ ...settings, logo_url: event.target.value })} placeholder="https://…" /></div>
           <div><Label htmlFor="delivery-fee">رسوم التوصيل (د.ع)</Label><Input id="delivery-fee" type="number" min="0" value={settings.delivery_fee_iqd} onChange={(event) => setSettings({ ...settings, delivery_fee_iqd: Number(event.target.value) })} /></div>
           <div><Label htmlFor="free-threshold">حد التوصيل المجاني (د.ع)</Label><Input id="free-threshold" type="number" min="0" value={settings.free_delivery_threshold_iqd} onChange={(event) => setSettings({ ...settings, free_delivery_threshold_iqd: Number(event.target.value) })} /></div>
           <div><Label htmlFor="minimum-order">الحد الأدنى للطلب (د.ع)</Label><Input id="minimum-order" type="number" min="0" value={settings.minimum_order_iqd} onChange={(event) => setSettings({ ...settings, minimum_order_iqd: Number(event.target.value) })} /></div>
@@ -206,6 +241,23 @@ function AdminMenu() {
         <p className="mt-3 text-xs text-primary">وضع التجربة مفعل من إعدادات الخادم؛ لم يتم تحويل النظام إلى استقبال إنتاجي.</p>
       </section>
 
+
+      <section id="delivery-areas" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
+        <div className="mb-4"><h2 className="text-lg font-bold">مناطق التوصيل</h2><p className="text-xs text-muted-foreground">إدارة مجمعات بسماية ورسوم التوصيل والحد الأدنى والوقت التقديري.</p></div>
+        <form onSubmit={saveArea} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div><Label htmlFor="area-name">اسم المنطقة / المجمع</Label><Input id="area-name" required value={areaDraft.name_ar} onChange={(event) => setAreaDraft({ ...areaDraft, name_ar: event.target.value })} placeholder="المجمع A" /></div>
+          <div><Label htmlFor="area-section">المدينة / القطاع</Label><Input id="area-section" value={areaDraft.city_section} onChange={(event) => setAreaDraft({ ...areaDraft, city_section: event.target.value })} /></div>
+          <div><Label htmlFor="area-fee">رسوم التوصيل</Label><Input id="area-fee" type="number" min="0" value={areaDraft.delivery_fee} onChange={(event) => setAreaDraft({ ...areaDraft, delivery_fee: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="area-minimum">الحد الأدنى</Label><Input id="area-minimum" type="number" min="0" value={areaDraft.minimum_order} onChange={(event) => setAreaDraft({ ...areaDraft, minimum_order: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="area-time">الوقت التقديري بالدقائق</Label><Input id="area-time" type="number" min="1" max="240" value={areaDraft.estimated_minutes} onChange={(event) => setAreaDraft({ ...areaDraft, estimated_minutes: Number(event.target.value) })} /></div>
+          <div><Label htmlFor="area-order">ترتيب العرض</Label><Input id="area-order" type="number" min="0" value={areaDraft.sort_order} onChange={(event) => setAreaDraft({ ...areaDraft, sort_order: Number(event.target.value) })} /></div>
+          <div className="flex items-end gap-2"><Button type="submit" disabled={areaSaving}>{areaSaving ? "جارٍ الحفظ…" : areaDraft.id ? "حفظ المنطقة" : "إضافة المنطقة"}</Button>{areaDraft.id && <Button type="button" variant="outline" onClick={() => setAreaDraft({ id: "", name_ar: "", city_section: "مدينة بسماية", delivery_fee: 1000, minimum_order: 0, estimated_minutes: 30, is_active: true, sort_order: areas.length + 1 })}>إلغاء</Button>}</div>
+        </form>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{areas.map((area) => <div key={area.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
+          <div><div className="font-semibold">{area.name_ar}</div><div className="text-xs text-muted-foreground">{formatIQD(Number(area.delivery_fee))} · {area.estimated_minutes} دقيقة · {area.is_active ? "مفعّلة" : "متوقفة"}</div></div>
+          <div className="flex gap-1"><Button type="button" size="sm" variant="outline" onClick={() => editArea(area)}>تعديل</Button><Button type="button" size="icon" variant="ghost" aria-label="حذف المنطقة" onClick={() => void deleteArea(area)}><Trash2 /></Button></div>
+        </div>)}</div>
+      </section>
       <section id="categories" className="mb-8 scroll-mt-24 rounded-xl border bg-card/60 p-5">
         <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">الأقسام والتصنيفات</h2><p className="text-xs text-muted-foreground">أدر أسماء الأقسام ورموزها التعبيرية وترتيب ظهورها في المتجر.</p></div><span className="text-2xl">🗂️</span></div>
         <form onSubmit={saveCategory} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
