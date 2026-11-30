@@ -106,7 +106,7 @@ function AdminReservations() {
 
   useEffect(() => {
     if (!cameraActive || !videoRef.current) return;
-    const Detector = (window as any).BarcodeDetector;
+    const Detector = (window as BarcodeWindow).BarcodeDetector;
     if (!Detector) return;
     if (streamRef.current) videoRef.current.srcObject = streamRef.current;
     const detector = new Detector({ formats: ["qr_code"] });
