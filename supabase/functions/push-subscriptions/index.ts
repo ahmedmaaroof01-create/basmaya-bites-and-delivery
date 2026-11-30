@@ -10,18 +10,13 @@ const cors = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
 };
-
-function reply(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: cors });
-}
+function reply(data: unknown, status = 200) { return new Response(JSON.stringify(data), { status, headers: cors }); }
 function fail(message: string, status = 400) { return reply({ error: message }, status); }
 
 async function authenticatedUser(request: Request) {
-  const token = request.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token || !ANON_KEY) return null;
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` },
-  });
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` } });
   if (!response.ok) return null;
   try { return await response.json(); } catch { return null; }
 }
@@ -29,16 +24,9 @@ async function authenticatedUser(request: Request) {
 async function database(path: string, init: RequestInit) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: SERVICE_KEY,
-      Authorization: `Bearer ${SERVICE_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-      ...(init.headers || {}),
-    },
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=minimal", ...(init.headers || {}) },
   });
   if (!response.ok) throw new Error("Database operation failed");
-  return true;
 }
 
 Deno.serve(async (request: Request) => {
@@ -62,12 +50,8 @@ Deno.serve(async (request: Request) => {
     const expirationTime = Number.isFinite(input.expirationTime) ? new Date(input.expirationTime).toISOString() : null;
     const userAgent = (request.headers.get("user-agent") || "").slice(0, 300);
     await database("city_food_push_subscriptions?on_conflict=user_id,endpoint", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify([{
-        user_id: user.id, endpoint, p256dh, auth, expiration_time: expirationTime, user_agent: userAgent,
-        updated_at: new Date().toISOString(), last_seen_at: new Date().toISOString(),
-      }]),
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify([{ user_id: user.id, endpoint, p256dh, auth, expiration_time: expirationTime, user_agent: userAgent, updated_at: new Date().toISOString(), last_seen_at: new Date().toISOString() }]),
     });
     return reply({ ok: true, subscribed: true });
   } catch (error) {
