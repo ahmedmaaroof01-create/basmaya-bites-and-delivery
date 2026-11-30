@@ -239,3 +239,7 @@ export async function getReservationQrImage(reservationId: string) {
   }
   return URL.createObjectURL(await response.blob());
 }
+
+export async function deleteAdminTable(accessToken: string, id: string) {
+  return adminRequest<{ ok: boolean }>("admin/tables", "DELETE", { id }, accessToken);
+}
