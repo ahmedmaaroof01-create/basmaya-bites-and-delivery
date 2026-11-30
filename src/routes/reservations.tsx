@@ -81,14 +81,17 @@ function ReservationsPage() {
     let active = true;
     void (async () => {
       try {
-        const { data } = await supabase.auth.getSession();
-        const user = data.session?.user;
+        // Restore the persistent anonymous customer identity bootstrap.
+        // If Anonymous Sign-ins are disabled, keep the page usable so the customer
+        // can still authenticate with the in-app phone OTP flow below.
+        const anonymousOrExistingSession = await ensureCustomerIdentity();
+        const user = anonymousOrExistingSession?.user;
         const savedPhone = window.localStorage.getItem("mat3amkom_reservation_phone") || "";
         const authPhone = user?.phone || "";
         const initialPhone = savedPhone || (authPhone.startsWith("+964") ? "0" + authPhone.slice(4) : authPhone);
         if (!active) return;
         setPhone(initialPhone);
-        setPhoneVerified(Boolean(user?.phone && data.session?.access_token));
+        setPhoneVerified(Boolean(user?.phone && user?.phone_confirmed_at && anonymousOrExistingSession?.access_token));
         setFullName(String(user?.user_metadata?.full_name || window.localStorage.getItem("mat3amkom_customer_name") || ""));
         setSessionReady(true);
         if (user?.phone) void refreshReservations();
@@ -101,7 +104,7 @@ function ReservationsPage() {
     })();
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      if (session?.user?.phone) {
+      if (session?.user?.phone && session.user.phone_confirmed_at) {
         setPhoneVerified(true);
         void refreshReservations();
       }
