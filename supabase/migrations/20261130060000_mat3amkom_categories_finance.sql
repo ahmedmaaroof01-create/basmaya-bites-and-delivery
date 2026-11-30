@@ -14,3 +14,15 @@ create table if not exists public.city_food_expenses (
 create index if not exists city_food_expenses_expense_date_idx
   on public.city_food_expenses (expense_date desc, created_at desc);
 alter table public.city_food_expenses enable row level security;
+
+-- Give the existing live categories their appropriate initial emoji.
+update public.city_food_categories
+set icon_emoji = case slug
+  when 'sandwiches' then '🥪'
+  when 'crispy' then '🍗'
+  when 'appetizers' then '🍟'
+  when 'pizza' then '🍕'
+  when 'drinks' then '🥤'
+  else icon_emoji
+end
+where slug in ('sandwiches','crispy','appetizers','pizza','drinks');
