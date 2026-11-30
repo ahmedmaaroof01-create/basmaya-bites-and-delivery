@@ -243,3 +243,9 @@ export async function getReservationQrImage(reservationId: string) {
 export async function deleteAdminTable(accessToken: string, id: string) {
   return adminRequest<{ ok: boolean }>("admin/tables", "DELETE", { id }, accessToken);
 }
+
+export async function loadMyOrders() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session?.access_token) throw new Error("سجّل الدخول أولاً");
+  return functionRequest<{ orders: { id: string; order_number: number; status: string; total: number; created_at: string; order_items: { product_name: string; quantity: number; line_total: number }[] }[] }>("my-orders", "GET", undefined, data.session.access_token);
+}
