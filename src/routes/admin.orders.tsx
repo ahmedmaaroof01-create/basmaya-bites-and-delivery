@@ -12,7 +12,7 @@ type AdminOrder = {
   customer_name: string; customer_phone: string; address_text: string;
   building_letter?: string; building_number?: string; apartment_number?: string;
   customer_note?: string; admin_note?: string; total: number; subtotal: number;
-  delivery_fee: number; payment_method?: string;
+  delivery_fee: number; payment_method?: string; payment_status?: "paid" | "unpaid" | "refunded";
   order_items: { product_name_ar: string; quantity: number; line_total_iqd: number }[];
 };
 const statuses: OrderStatus[] = ["pending", "confirmed", "modified", "preparing", "out_for_delivery", "delivered", "rejected", "cancelled"];
@@ -58,6 +58,12 @@ function AdminOrders() {
       setError(reason instanceof Error ? reason.message : "تعذر تحديث الطلب");
     } finally { setBusyId(""); }
   }
+  async function updatePaymentStatus(order: AdminOrder, payment_status: "paid" | "unpaid" | "refunded") {
+    setBusyId(order.id); setError("");
+    try { await adminRequest("admin/orders", "PATCH", { id: order.id, payment_status }, token); await load(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "تعذر تحديث حالة الدفع"); }
+    finally { setBusyId(""); }
+  }
   const shown = orders.filter((order) => filter === "all" || order.status === filter);
 
   return (
@@ -95,6 +101,7 @@ function AdminOrders() {
               <div className="mt-4 flex justify-between border-t pt-3 text-sm"><span>المجموع الفرعي</span><span>{formatIQD(Number(order.subtotal))}</span></div>
               <div className="flex justify-between text-sm"><span>التوصيل</span><span>{formatIQD(Number(order.delivery_fee))}</span></div>
               <div className="mt-1 flex justify-between text-lg font-extrabold"><span>الإجمالي</span><span className="text-primary">{formatIQD(Number(order.total))}</span></div>
+              <div className="mt-3 flex items-center justify-between gap-3 text-sm"><label htmlFor={`payment-${order.id}`} className="font-semibold">حالة الدفع</label><select id={`payment-${order.id}`} value={order.payment_status || "unpaid"} disabled={busyId === order.id} onChange={(event) => void updatePaymentStatus(order, event.target.value as "paid" | "unpaid" | "refunded")} className="h-9 rounded-md border border-input bg-background px-2"><option value="unpaid">غير مدفوع</option><option value="paid">مدفوع</option><option value="refunded">مسترد</option></select></div>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <label htmlFor={`status-${order.id}`} className="text-sm font-semibold">تحديث الحالة</label>
                 <select id={`status-${order.id}`} value={order.status} disabled={busyId === order.id} onChange={(event) => void updateStatus(order, event.target.value as OrderStatus)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-sm">
