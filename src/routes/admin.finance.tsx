@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { AdminGate } from "@/components/AdminGate";
 import { AdminNav } from "@/components/AdminNav";
@@ -127,7 +127,7 @@ function FinanceCenter() {
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[900px] text-sm">
           <thead className="bg-muted text-right"><tr>{["الطلب / العميل","التاريخ","حالة الطلب","الدفع","الفرعي","التوصيل","الخصم","الإجمالي","التفاصيل"].map((x) => <th key={x} className="p-3">{x}</th>)}</tr></thead>
-          <tbody>{shownOrders.map((o) => <><tr key={o.id} className="border-t">
+          <tbody>{shownOrders.map((o) => <Fragment key={o.id}><tr className="border-t">
             <td className="p-3"><b>#{o.order_number}</b><div>{o.customer_name}</div><div dir="ltr" className="text-xs text-muted-foreground">{o.customer_phone}</div></td>
             <td className="whitespace-nowrap p-3">{dateTime(o.created_at)}</td>
             <td className="p-3">{statusLabel[o.status] || o.status}</td>
@@ -138,7 +138,7 @@ function FinanceCenter() {
           </tr>{expanded.includes(o.id) && <tr key={o.id + "-details"} className="border-t bg-muted/30"><td colSpan={9} className="p-4">
             <div className="mb-2 grid gap-2 sm:grid-cols-2"><div>العنوان: {o.address_text || "—"}</div><div>طريقة الدفع: {o.payment_method || "—"}</div><div>العمارة: {[o.building_letter,o.building_number].filter(Boolean).join(" / ") || "—"} · الشقة: {o.apartment_number || "—"}</div><div>ملاحظة العميل: {o.customer_note || "—"}</div><div>ملاحظة الإدارة: {o.admin_note || "—"}</div><div>المصدر: {o.source || "—"}</div></div>
             <div className="overflow-x-auto rounded-lg border"><table className="w-full text-sm"><thead className="bg-muted text-right"><tr><th className="p-2">المنتج</th><th className="p-2">الكمية</th><th className="p-2">سعر الوحدة</th><th className="p-2">الخيارات</th><th className="p-2">الإجمالي</th></tr></thead><tbody>{(o.items || []).map((item,i) => <tr key={i} className="border-t"><td className="p-2">{item.product_name}</td><td className="p-2">{item.quantity}</td><td className="p-2">{money(Number(item.unit_price))}</td><td className="p-2">{JSON.stringify(item.selected_options || [])}</td><td className="p-2 font-semibold">{money(Number(item.line_total))}</td></tr>)}</tbody></table>{!o.items?.length && <p className="p-3 text-center text-muted-foreground">لا توجد تفاصيل منتجات مسجلة لهذا الطلب.</p>}</div>
-          </td></tr>}</>)}</tbody>
+          </td></tr>}</Fragment>)}</tbody>
         </table>
         {!shownOrders.length && <p className="p-8 text-center text-muted-foreground">لا توجد طلبات في هذا النطاق أو هذا التصنيف.</p>}
       </div>
